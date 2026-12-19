@@ -106,6 +106,9 @@ class DataTable(QTableWidget):
                                           | Qt.AlignmentFlag.AlignVCenter)
                 else:
                     item.setText("" if v is None else str(v))
+                    if v in ("n.d.", "—"):  # valeur numérique non disponible
+                        item.setTextAlignment(Qt.AlignmentFlag.AlignRight
+                                              | Qt.AlignmentFlag.AlignVCenter)
                 if colors and (i, j) in colors:
                     item.setForeground(QColor(colors[(i, j)]))
                 self.setItem(i, j, item)

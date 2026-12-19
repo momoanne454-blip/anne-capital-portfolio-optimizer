@@ -7,6 +7,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import matplotlib
+import numpy as np
+import pandas as pd
 
 matplotlib.use("QtAgg")
 
@@ -247,4 +249,124 @@ def draw_sector_bars(canvas: ChartCanvas, rows: Sequence[tuple[str, int, float |
                 va="center", fontsize=8, color=theme.TEXT)
     ax.grid(axis="x", color=theme.LINE, linewidth=0.6, alpha=0.6)
     ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- analyse quantitative
+
+def draw_wealth_drawdown(canvas: ChartCanvas, returns: pd.Series, label: str,
+                         bench: pd.Series | None = None, bench_label: str = "") -> None:
+    """Performance cumulée (base 100) et drawdown, sur deux panneaux partagés."""
+    r = returns.dropna()
+    if r.empty:
+        canvas.empty("Aucun rendement.")
+        return
+    canvas.figure.clear()
+    gs = canvas.figure.add_gridspec(2, 1, height_ratios=(3, 1.3), hspace=0.05)
+    ax = canvas.figure.add_subplot(gs[0])
+    ax2 = canvas.figure.add_subplot(gs[1], sharex=ax)
+    for a in (ax, ax2):
+        a.set_facecolor(theme.SURFACE)
+        for side in ("top", "right"):
+            a.spines[side].set_visible(False)
+        for side in ("left", "bottom"):
+            a.spines[side].set_color(theme.LINE)
+        a.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+        a.tick_params(labelsize=7.5)
+    w = 100 * (1 + r).cumprod()
+    ax.plot(w.index, w.to_numpy(), color=theme.BLUE, linewidth=1.6, label=label)
+    if bench is not None:
+        b = bench.reindex(r.index).dropna()
+        if len(b) > 1:
+            bw = 100 * (1 + b).cumprod()
+            ax.plot(bw.index, bw.to_numpy(), color=theme.AMBER, linewidth=1.2,
+                    linestyle="--", label=bench_label)
+    ax.axhline(100, color=theme.GREY, linewidth=0.8)
+    ax.legend(loc="upper left", fontsize=8, frameon=False, labelcolor=theme.TEXT)
+    ax.set_ylabel("Base 100", fontsize=8)
+    ax.tick_params(labelbottom=False)
+    v = np.concatenate([[1.0], (1 + r).cumprod().to_numpy()])
+    dd = (v / np.maximum.accumulate(v) - 1)[1:] * 100
+    ax2.fill_between(r.index, dd, 0, color=theme.RED, alpha=0.35, linewidth=0)
+    ax2.plot(r.index, dd, color=theme.RED, linewidth=0.9)
+    ax2.set_ylabel("Drawdown %", fontsize=8)
+    canvas.draw_idle()
+
+
+def draw_return_distribution(canvas: ChartCanvas, returns: pd.Series, var95: float,
+                             cvar95: float, period_label: str) -> None:
+    r = returns.dropna().to_numpy(dtype=float) * 100
+    if r.size == 0:
+        canvas.empty("Aucun rendement.")
+        return
+    ax = canvas.new_axes()
+    bins = int(min(60, max(10, np.sqrt(r.size) * 2)))
+    _n, edges, patches = ax.hist(r, bins=bins, color=theme.BLUE, alpha=0.85,
+                                 edgecolor=theme.SURFACE)
+    for p, left in zip(patches, edges[:-1], strict=True):
+        if left < -var95 * 100:
+            p.set_facecolor(theme.RED)
+    ax.axvline(-var95 * 100, color=theme.AMBER, linewidth=1.4,
+               label=f"VaR 95 % : {fr(var95 * 100, 2)} %")
+    ax.axvline(-cvar95 * 100, color=theme.RED, linewidth=1.4, linestyle="--",
+               label=f"CVaR 95 % : {fr(cvar95 * 100, 2)} %")
+    ax.legend(fontsize=8, frameon=False, labelcolor=theme.TEXT)
+    ax.set_xlabel(f"Rendement par {period_label} (%)", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.grid(axis="y", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_risk_return(canvas: ChartCanvas, points: Sequence[tuple[str, float, float]],
+                     highlight: str | None = None) -> None:
+    """Nuage volatilité annualisée (x) / rendement annualisé (y), en %."""
+    if not points:
+        canvas.empty("Aucun titre analysable.")
+        return
+    ax = canvas.new_axes()
+    xs = [p[1] * 100 for p in points]
+    ys = [p[2] * 100 for p in points]
+    colors = [theme.AMBER if p[0] == highlight else (theme.GREEN if p[2] >= 0 else theme.RED)
+              for p in points]
+    ax.scatter(xs, ys, c=colors, s=46, edgecolors=theme.SURFACE, linewidths=0.8, zorder=3)
+    for (sym, _x, _y), x, y in zip(points, xs, ys, strict=True):
+        ax.annotate(sym, (x, y), xytext=(4, 3), textcoords="offset points", fontsize=7,
+                    color=theme.TEXT if sym == highlight else theme.MUTED)
+    ax.axhline(0, color=theme.GREY, linewidth=0.8)
+    ax.set_xlabel("Volatilité annualisée (%)", fontsize=8)
+    ax.set_ylabel("Rendement annualisé (%)", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_heatmap(canvas: ChartCanvas, corr: pd.DataFrame) -> None:
+    """Matrice de corrélation (−1 rouge, 0 neutre, +1 bleu) ; cases vides en gris."""
+    if corr.empty:
+        canvas.empty("Matrice indisponible.")
+        return
+    ax = canvas.new_axes()
+    cmap = LinearSegmentedColormap.from_list(
+        "acpo_corr", [theme.RED, theme.SURFACE_2, theme.BLUE]).with_extremes(bad=theme.LINE)
+    m = np.ma.masked_invalid(corr.to_numpy(dtype=float))
+    im = ax.imshow(m, cmap=cmap, vmin=-1, vmax=1, aspect="auto")
+    k = len(corr)
+    ax.set_xticks(range(k), list(corr.columns), rotation=90, fontsize=7 if k > 15 else 8)
+    ax.set_yticks(range(k), list(corr.index), fontsize=7 if k > 15 else 8)
+    ax.tick_params(length=0, colors=theme.TEXT)
+    if k <= 15:
+        arr = corr.to_numpy(dtype=float)
+        for i in range(k):
+            for j in range(k):
+                v = float(arr[i, j])
+                if np.isfinite(v):
+                    ax.text(j, i, fr(v, 2), ha="center", va="center", fontsize=7,
+                            color=theme.TEXT)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    cb = canvas.figure.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
+    cb.ax.tick_params(labelsize=7, colors=theme.MUTED)
+    cb.outline.set_visible(False)
     canvas.draw_idle()

@@ -12,6 +12,25 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 |---|---|
 | ![Tableau de bord](docs/captures/01_tableau_de_bord.png) | ![Univers BRVM](docs/captures/02_univers_brvm.png) |
 
+| Analyse quantitative (DÉMO) | Matrice de corrélation (DÉMO) |
+|---|---|
+| ![Analyse](docs/captures/06_analyse_quantitative_DEMO.png) | ![Corrélation](docs/captures/08_matrice_correlation_DEMO.png) |
+
+Les captures marquées DÉMO utilisent le jeu de données fictif du mode démonstration
+(Paramètres → Mode de fonctionnement), faute d'historiques réels en ligne.
+
+## Avancement
+
+| Phase | État |
+|---|---|
+| 1. Architecture · 2. Base et référentiel · 3. Import et nettoyage | Terminées |
+| 4. Calculs statistiques et financiers (+ vues Analyse et Corrélation) | Terminée |
+| 5 à 8. Optimisation, risques, frontière, backtesting | À venir |
+| 9. Interface complète | En cours (6 vues sur 13) |
+| 10 à 12. Rapports, validation, exécutable final | À venir (construction Windows automatisée) |
+
+Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).
+
 Exécutable Windows : voir [`packaging/LISEZMOI.md`](packaging/LISEZMOI.md).
 
 ## Installation (développement)

@@ -24,7 +24,7 @@ class AppContext:
 
     @property
     def is_demo(self) -> bool:
-        return self.settings.data_mode is DataMode.DEMO
+        return self.db.mode is DataMode.DEMO  # mode effectif de la base ouverte
 
     @property
     def db_path(self) -> str:

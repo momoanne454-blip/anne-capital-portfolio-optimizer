@@ -14,7 +14,9 @@ from PySide6.QtWidgets import (
 
 from acpo import OWNER, __version__
 from acpo.services.app_context import AppContext
+from acpo.ui.views.analysis import AnalysisView
 from acpo.ui.views.base import View
+from acpo.ui.views.correlation import CorrelationView
 from acpo.ui.views.dashboard import DashboardView
 from acpo.ui.views.market_data import MarketDataView
 from acpo.ui.views.placeholder import PlannedView
@@ -22,11 +24,6 @@ from acpo.ui.views.settings_view import SettingsView
 from acpo.ui.views.universe import UniverseView
 
 PLANNED = {
-    "Analyse quantitative": ("Phase 4", "Rendements, volatilité, bêta, alpha de Jensen, Sharpe, "
-                             "Sortino, drawdown, VaR/CVaR historiques, skewness, kurtosis, avec "
-                             "interprétation automatique de chaque indicateur."),
-    "Matrice de corrélation": ("Phase 4", "Corrélations et covariance (échantillon, Ledoit-Wolf, "
-                               "OAS), contrôle du conditionnement et des données communes."),
     "Optimisation du portefeuille": ("Phase 5", "Variance minimale, Sharpe maximal, rendement "
                                      "cible, risque maximal, CVaR, Black-Litterman, sous "
                                      "contraintes, avec vérification de chaque solution."),
@@ -120,6 +117,10 @@ class MainWindow(QMainWindow):
                 view = UniverseView(ctx)
             elif name == "Données de marché":
                 view = MarketDataView(ctx)
+            elif name == "Analyse quantitative":
+                view = AnalysisView(ctx)
+            elif name == "Matrice de corrélation":
+                view = CorrelationView(ctx)
             elif name == "Paramètres":
                 view = SettingsView(ctx)
             else:

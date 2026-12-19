@@ -17,8 +17,10 @@ from PySide6.QtWidgets import (
 )
 
 from acpo.core.config import MarketRules, RiskFreeRate
-from acpo.core.errors import ConfigurationError
+from acpo.core.enums import DataMode
+from acpo.core.errors import ACPOError, ConfigurationError
 from acpo.services.app_context import AppContext
+from acpo.services.demo_data import generate_demo_data
 from acpo.ui.views.base import View
 from acpo.ui.widgets.common import hrow, notice, section
 
@@ -84,6 +86,15 @@ class SettingsView(View):
                 fw.setEnabled(False)
                 box.toggled.connect(fw.setEnabled)
 
+        self.body.addWidget(section("Mode de fonctionnement"))
+        self.mode_label = notice("")
+        self.body.addWidget(self.mode_label)
+        self.btn_mode = QPushButton()
+        self.btn_mode.clicked.connect(self.toggle_mode)
+        self.btn_demo = QPushButton("Générer les données de démonstration")
+        self.btn_demo.clicked.connect(self.make_demo)
+        self.body.addWidget(hrow(self.btn_mode, self.btn_demo))
+
         save = QPushButton("Enregistrer les paramètres")
         save.setObjectName("primary")
         save.clicked.connect(self.save)
@@ -113,6 +124,21 @@ class SettingsView(View):
         self.lim_source.setText(s.market.source)
         self.stale.setValue(s.data_quality.stale_after_days)
         self.min_obs.setValue(s.data_quality.min_observations)
+        demo = self.ctx.is_demo
+        self.mode_label.setText(
+            "Mode DÉMONSTRATION : base séparée, données fictives, signalées comme telles "
+            "partout dans l'application." if demo else
+            "Mode PRODUCTION : seules des données réelles (brvm.org, fichiers importés, saisie) "
+            "sont utilisées. Le mode démonstration utilise une base séparée et ne la modifie "
+            "jamais.")
+        self.btn_mode.setText("Revenir au mode production" if demo
+                              else "Passer en mode démonstration")
+        self.btn_demo.setVisible(demo)
+        pending = s.data_mode is not self.ctx.db.mode
+        self.btn_mode.setEnabled(not pending)
+        if pending:
+            self.mode_label.setText(self.mode_label.text() + f" — Passage au mode « "
+                                    f"{s.data_mode.value} » enregistré : relancez ACPO.")
 
     def save(self) -> None:
         s = self.ctx.settings
@@ -135,3 +161,26 @@ class SettingsView(View):
             QMessageBox.warning(self, "Paramètres invalides", str(exc))
             return
         QMessageBox.information(self, "Paramètres", "Paramètres enregistrés.")
+
+    def toggle_mode(self) -> None:
+        target = DataMode.PRODUCTION if self.ctx.is_demo else DataMode.DEMO
+        try:
+            self.ctx.save_settings(replace(self.ctx.settings, data_mode=target))
+        except ConfigurationError as exc:
+            QMessageBox.warning(self, "Paramètres invalides", str(exc))
+            return
+        QMessageBox.information(self, "Mode de fonctionnement",
+                                f"Mode « {target.value} » enregistré. Fermez puis relancez ACPO "
+                                "pour l'appliquer.")
+        self.refresh()
+
+    def make_demo(self) -> None:
+        try:
+            n = generate_demo_data(self.ctx.db, end=self.ctx.today)
+        except ACPOError as exc:
+            QMessageBox.warning(self, "Démonstration", str(exc))
+            return
+        QMessageBox.information(self, "Démonstration",
+                                f"{n} cours FICTIFS générés pour 8 sociétés fictives (« Démo … ») "
+                                "et l'indice. Ouvrez « Analyse quantitative » et lancez "
+                                "l'analyse.")
