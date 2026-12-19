@@ -4,6 +4,7 @@ from acpo.persistence.repositories.corporate_actions import CorporateActionRepos
 from acpo.persistence.repositories.dividends import DividendRepository
 from acpo.persistence.repositories.import_batches import ImportBatch, ImportBatchRepository
 from acpo.persistence.repositories.indices import IndexRepository
+from acpo.persistence.repositories.portfolios import PortfolioRecord, PortfolioRepository
 from acpo.persistence.repositories.prices import FreshnessRow, PriceRepository
 from acpo.persistence.repositories.securities import SecurityRepository
 from acpo.persistence.repositories.snapshots import SnapshotRepository, SnapshotRow
@@ -16,6 +17,8 @@ __all__ = [
     "ImportBatch",
     "ImportBatchRepository",
     "IndexRepository",
+    "PortfolioRecord",
+    "PortfolioRepository",
     "PriceRepository",
     "SecurityRepository",
     "SnapshotRepository",

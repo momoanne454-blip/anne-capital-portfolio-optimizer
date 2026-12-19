@@ -29,7 +29,7 @@ def test_migration_v1_to_v2_keeps_data(tmp_path: Path) -> None:
     conn.commit()
     conn.close()
     with Database.open(p) as db:
-        assert db.schema_version == SCHEMA_VERSION == 2
+        assert db.schema_version == SCHEMA_VERSION == 3
         assert db.conn.execute("SELECT name FROM portfolio").fetchone()[0] == "Ancien"
         assert db.conn.execute("SELECT COUNT(*) FROM market_snapshot").fetchone()[0] == 0
 

@@ -720,3 +720,76 @@ def draw_weights_history(canvas: ChartCanvas, weights: pd.DataFrame,
     ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=min(w.shape[1], 8),
               loc="lower center", bbox_to_anchor=(0.5, 1.0))
     canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- portefeuilles
+
+def draw_value_vs_contrib(canvas: ChartCanvas, value: pd.Series, contrib: pd.Series,
+                          labels: tuple[str, str] = ("Valeur du portefeuille",
+                                                     "Apports nets cumulés")) -> None:
+    if value.empty:
+        canvas.empty("Aucune opération.")
+        return
+    ax = canvas.new_axes()
+    ax.plot(value.index, value.to_numpy() / 1e6, color=theme.BLUE, linewidth=2,
+            label=labels[0])
+    ax.step(contrib.index, contrib.to_numpy() / 1e6, where="post", color=theme.MUTED,
+            linewidth=1.3, linestyle="--", label=labels[1])
+    ax.fill_between(value.index, value.to_numpy() / 1e6, contrib.to_numpy() / 1e6,
+                    where=value.to_numpy() >= contrib.to_numpy(), color=theme.GREEN,
+                    alpha=0.15, interpolate=True)
+    ax.fill_between(value.index, value.to_numpy() / 1e6, contrib.to_numpy() / 1e6,
+                    where=value.to_numpy() < contrib.to_numpy(), color=theme.RED,
+                    alpha=0.15, interpolate=True)
+    ax.set_ylabel("Millions FCFA", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: fr(y, 2))
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_simulations(canvas: ChartCanvas, curves: dict[str, pd.Series],
+                     invested: pd.Series) -> None:
+    ax = canvas.new_axes()
+    for i, (name, v) in enumerate(curves.items()):
+        ax.plot(v.index, v.to_numpy() / 1e6, color=PALETTE[i % len(PALETTE)], linewidth=1.8,
+                label=name)
+    ax.step(invested.index, invested.to_numpy() / 1e6, where="post", color=theme.MUTED,
+            linewidth=1.2, linestyle="--", label="Montant investi cumulé")
+    ax.set_ylabel("Millions FCFA", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: fr(y, 1))
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_signed_bars(canvas: ChartCanvas, items: Sequence[tuple[str, float]],
+                     empty: str = "Aucune ligne valorisée.") -> None:
+    """Barres horizontales en %, vertes si positives, rouges sinon (valeurs en fraction)."""
+    if not items:
+        canvas.empty(empty)
+        return
+    ax = canvas.new_axes()
+    labels = [s for s, _ in items][::-1]
+    values = [v * 100 for _, v in items][::-1]
+    colors = [theme.GREEN if v >= 0 else theme.RED for v in values]
+    bars = ax.barh(labels, values, color=colors, height=0.6)
+    ax.axvline(0, color=theme.LINE, linewidth=1)
+    lim = max(abs(v) for v in values) * 1.45 or 1.0
+    lo = -lim if min(values) < 0 else 0.0
+    hi = lim if max(values) > 0 else 0.0
+    ax.set_xlim(lo if lo else -lim * 0.05, hi if hi else lim * 0.05)
+    ax.tick_params(axis="y", labelsize=8.5, colors=theme.TEXT, length=0)
+    ax.tick_params(axis="x", labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0, True)} %")
+    for b, v in zip(bars, values, strict=True):
+        ax.text(v + (lim * 0.02 if v >= 0 else -lim * 0.02), b.get_y() + b.get_height() / 2,
+                f"{fr(v, 2, True)} %", va="center", ha="left" if v >= 0 else "right",
+                fontsize=8, color=theme.TEXT, fontweight="bold")
+    ax.grid(axis="x", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()

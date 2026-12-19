@@ -88,3 +88,29 @@ def test_invalid_dates_rejected_even_on_not_null_columns(db: Database, bad_date:
     with pytest.raises(sqlite3.IntegrityError):
         db.conn.execute("INSERT INTO price_obs(symbol, obs_date, close, source_id, status) "
                         "VALUES ('A', ?, 100, 'test', 'valide')", (bad_date,))
+
+
+def test_v3_migration_keeps_v1_portfolio_rows(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import sqlite3
+
+    from acpo.persistence import db as dbmod
+
+    path = tmp_path / "v2.sqlite"
+    old = dbmod.MIGRATIONS
+    dbmod.MIGRATIONS = old[:2]
+    try:
+        dbmod.SCHEMA_VERSION = 2
+        Database.open(path).close()
+    finally:
+        dbmod.MIGRATIONS, dbmod.SCHEMA_VERSION = old, len(old)
+    conn = sqlite3.connect(path)
+    conn.execute("INSERT INTO portfolio(name) VALUES ('Ancien')")
+    conn.execute("INSERT INTO portfolio_transaction(portfolio_id, trade_date, tx_type, amount) "
+                 "VALUES (1, '2024-01-02', 'apport', 1000)")
+    conn.commit()
+    conn.close()
+    db = Database.open(path)
+    assert db.schema_version == SCHEMA_VERSION
+    rows = db.conn.execute("SELECT kind, amount FROM portfolio_txn").fetchall()
+    assert [tuple(r) for r in rows] == [("depot", 1000.0)]
+    db.close()

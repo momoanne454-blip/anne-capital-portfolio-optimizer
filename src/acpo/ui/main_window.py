@@ -24,13 +24,12 @@ from acpo.ui.views.market_data import MarketDataView
 from acpo.ui.views.montecarlo import MonteCarloView
 from acpo.ui.views.optimization import OptimizationView
 from acpo.ui.views.placeholder import PlannedView
+from acpo.ui.views.portfolios import PortfoliosView
 from acpo.ui.views.risk import RiskView
 from acpo.ui.views.settings_view import SettingsView
 from acpo.ui.views.universe import UniverseView
 
 PLANNED = {
-    "Mes portefeuilles": ("Phase 9", "Création de portefeuilles, transactions, dividendes, "
-                          "plus-values, performance TWR/TRI, rééquilibrage."),
     "Rapports financiers": ("Phase 10", "Rapports PDF et Excel à la charte ANNE CAPITAL "
                             "ADVISORY."),
 }
@@ -121,6 +120,8 @@ class MainWindow(QMainWindow):
                 view = RiskView(ctx)
             elif name == "Simulation Monte Carlo":
                 view = MonteCarloView(ctx)
+            elif name == "Mes portefeuilles":
+                view = PortfoliosView(ctx)
             elif name == "Backtesting":
                 view = BacktestView(ctx)
             elif name == "Paramètres":

@@ -18,7 +18,7 @@ log = logging.getLogger(__name__)
 SECTOR_CLASSIFICATION = "BRVM 2023"
 
 # Chaque migration fait passer PRAGMA user_version de i à i+1.
-MIGRATIONS: tuple[str, ...] = ("schema_v1.sql", "schema_v2.sql")
+MIGRATIONS: tuple[str, ...] = ("schema_v1.sql", "schema_v2.sql", "schema_v3.sql")
 SCHEMA_VERSION = len(MIGRATIONS)
 
 

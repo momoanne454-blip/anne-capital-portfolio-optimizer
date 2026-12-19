@@ -242,3 +242,44 @@ rémunérée ; les dividendes ne sont inclus que si les cours importés sont aju
 Limites : un historique BRVM court laisse peu de périodes de test ; les cours figés des
 titres peu liquides lissent la volatilité ; les coûts d'impact (écart achat-vente, profondeur
 du carnet) ne sont pas modélisés.
+
+## Phase 9 — Mes portefeuilles et tableau de bord
+
+**Journal.** Chaque portefeuille est un journal d'opérations (dépôt, retrait, achat, vente,
+dividende, frais) stocké dans `portfolio_txn` (schéma v3). Toute nouvelle opération, et toute
+suppression, est rejouée sur le journal complet : une vente à découvert ou une trésorerie
+négative est refusée. Les positions ne sont jamais stockées : elles sont recalculées.
+
+**PRU.** Coût moyen pondéré, frais d'achat inclus. Une vente réalise
+(prix × quantité − frais) − PRU × quantité ; le PRU des titres restants est inchangé.
+
+**Valorisation.** Dernier cours de la base à la date du jour. Une ligne sans cours est
+valorisée au coût et signalée ; un cours de plus de 10 jours est signalé.
+
+**Dividendes.** Droit = quantité détenue la veille de la date de détachement × dividende par
+action (net si publié, sinon brut, indiqué). Ils ne sont enregistrés au journal que sur
+action de l'utilisateur.
+
+**Trois performances distinctes.**
+- *Performance de marché (TWR)* : produit des rendements quotidiens
+  r(t) = (V(t) − F(t)) / V(t−1) − 1, les flux externes F étant comptés en fin de journée. Indépendante des dépôts et retraits. Annualisée
+  seulement au-delà de 30 jours : (1 + TWR)^(365/jours) − 1.
+- *Rendement des capitaux (TRI)* : taux annuel r tel que Σ F_i (1 + r)^(−t_i/365) = 0, flux
+  externes signés et valeur finale (Brent). Dépend du calendrier des versements.
+- *Effet des flux* = TRI − TWR annualisés : gain ou perte dû au moment des versements.
+- *Performance totale* = (valeur − apports nets) / apports nets.
+
+**Risque au tableau de bord.** Volatilité et VaR historique 95 % (une séance) calculées sur
+les rendements quotidiens de l'indice TWR, donc hors effets des flux. Le nombre de périodes
+par an est mesuré (rendements observés / années écoulées), pas supposé. Minimum 20
+rendements. Le ratio de Sharpe n'est affiché que si le taux sans risque est documenté.
+
+**Rééquilibrage.** Ordres en actions entières : ventes d'abord, puis achats sans découvert,
+frais selon le barème des Paramètres. Les titres sans cours ne sont pas touchés et la cible
+est renormalisée sur les titres cotés. Les ordres sont une proposition, jamais enregistrés
+automatiquement.
+
+**Simulation de versements.** Investissement initial puis versements tous les k mois, sur
+les cours historiques, comparant trois politiques : aucun rééquilibrage, rééquilibrage à
+chaque versement, rééquilibrage par seuil d'écart. Frais déduits ; dividendes inclus
+seulement si les cours sont ajustés. Ce n'est pas une prévision.
