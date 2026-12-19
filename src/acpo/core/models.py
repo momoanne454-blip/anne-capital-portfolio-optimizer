@@ -20,7 +20,7 @@ from acpo.core.enums import (
 )
 from acpo.core.errors import DataValidationError
 
-SourceKind = Literal["fichier", "saisie", "connecteur", "demo"]
+SourceKind = Literal["fichier", "saisie", "connecteur", "demo", "referentiel"]
 
 _ISIN_RE = re.compile(r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$")
 _SYMBOL_RE = re.compile(r"^[A-Z0-9.\-]{1,12}$")

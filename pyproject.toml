@@ -61,7 +61,7 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "NPY", "PD", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]   # caractères accentués français autorisés
+ignore = ["RUF001", "RUF002", "RUF003", "PD010"]   # pivot volontaire : pivot_table agrégerait des doublons en silence   # caractères accentués français autorisés
 
 [tool.mypy]
 python_version = "3.11"
