@@ -23,16 +23,12 @@ from acpo.ui.views.frontier import FrontierView
 from acpo.ui.views.market_data import MarketDataView
 from acpo.ui.views.montecarlo import MonteCarloView
 from acpo.ui.views.optimization import OptimizationView
-from acpo.ui.views.placeholder import PlannedView
 from acpo.ui.views.portfolios import PortfoliosView
+from acpo.ui.views.reports import ReportsView
 from acpo.ui.views.risk import RiskView
 from acpo.ui.views.settings_view import SettingsView
 from acpo.ui.views.universe import UniverseView
 
-PLANNED = {
-    "Rapports financiers": ("Phase 10", "Rapports PDF et Excel à la charte ANNE CAPITAL "
-                            "ADVISORY."),
-}
 NAV = ["Tableau de bord", "Univers BRVM", "Données de marché", "Analyse quantitative",
        "Matrice de corrélation", "Optimisation du portefeuille", "Frontière efficiente",
        "Gestion des risques", "Simulation Monte Carlo", "Mes portefeuilles", "Backtesting",
@@ -124,11 +120,12 @@ class MainWindow(QMainWindow):
                 view = PortfoliosView(ctx)
             elif name == "Backtesting":
                 view = BacktestView(ctx)
+            elif name == "Rapports financiers":
+                view = ReportsView(ctx)
             elif name == "Paramètres":
                 view = SettingsView(ctx)
-            else:
-                phase, desc = PLANNED[name]
-                view = PlannedView(ctx, name, phase, desc)
+            else:  # pragma: no cover - NAV et vues sont tenus en phase par les tests
+                raise ValueError(f"Vue inconnue : {name}")
             self.views.append(view)
             self.stack.addWidget(view)
         self.nav.currentRowChanged.connect(self.show_page)

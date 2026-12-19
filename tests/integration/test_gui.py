@@ -18,7 +18,6 @@ pytestmark = pytest.mark.gui
 def test_all_pages_render_with_real_snapshot(qtbot, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     from acpo.ui import theme
     from acpo.ui.main_window import NAV, MainWindow
-    from acpo.ui.views.placeholder import PlannedView
 
     ctx = AppContext.create(AppPaths(tmp_path / "home"))
     ctx.today = date(2026, 12, 19)
@@ -38,6 +37,5 @@ def test_all_pages_render_with_real_snapshot(qtbot, tmp_path: Path) -> None:  # 
     assert dashboard.k_data._value.text() == "48"  # type: ignore[attr-defined]
     assert "Mds FCFA" in dashboard.k_cap._value.text()  # type: ignore[attr-defined]
     assert dashboard.k_breadth._value.text() == "13 · 25 · 10"  # type: ignore[attr-defined]
-    planned = [v for v in win.views if isinstance(v, PlannedView)]
-    assert len(planned) == 1 and all("Phase" in v.subtitle for v in planned)
+    assert type(win.views[11]).__name__ == "ReportsView"
     ctx.close()

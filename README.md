@@ -36,6 +36,7 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 |---|---|
 | ![Backtesting](docs/captures/19_backtesting_DEMO.png) | ![Tableau de bord — portefeuille](docs/captures/20_tableau_de_bord_portefeuille_DEMO.png) |
 | ![Mes portefeuilles](docs/captures/21_mes_portefeuilles_DEMO.png) | ![Simulation](docs/captures/22_simulation_versements_DEMO.png) |
+| ![Rapports financiers](docs/captures/23_rapports_financiers_DEMO.png) | ![Rapport PDF](docs/captures/24_rapport_pdf_page2_DEMO.png) |
 
 Les captures marquées DÉMO utilisent le jeu de données fictif du mode démonstration
 (Paramètres → Mode de fonctionnement), faute d'historiques réels en ligne.
@@ -50,8 +51,9 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 | 6. Gestion des risques (+ vues Risques et Monte Carlo) | Terminée |
 | 7. Frontière efficiente (+ vue interactive) | Terminée |
 | 8. Backtesting (+ vue) | Terminée |
-| 9. Interface complète (+ Mes portefeuilles) | Terminée (12 vues sur 13 ; « Rapports » en Phase 10) |
-| 10 à 12. Rapports, validation, exécutable final | À venir (construction Windows automatisée) |
+| 9. Interface complète (+ Mes portefeuilles) | Terminée (13 vues sur 13) |
+| 10. Rapports PDF et Excel (+ vue Rapports financiers) | Terminée |
+| 11 et 12. Validation, exécutable final | À venir (construction Windows automatisée) |
 
 Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).
 

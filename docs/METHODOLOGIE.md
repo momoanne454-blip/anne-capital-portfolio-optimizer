@@ -283,3 +283,33 @@ automatiquement.
 les cours historiques, comparant trois politiques : aucun rééquilibrage, rééquilibrage à
 chaque versement, rééquilibrage par seuil d'écart. Frais déduits ; dividendes inclus
 seulement si les cours sont ajustés. Ce n'est pas une prévision.
+
+## Phase 10 — Rapports PDF et Excel
+
+**Principe.** Le rapport n'invente ni ne saisit aucun chiffre : `services/report_service.py`
+réexécute les moteurs de risque et de frontière efficiente sur l'allocation choisie (dernière
+optimisation, positions d'un portefeuille — trésorerie exclue et poids renormalisés — ou
+allocation cible) et assemble un contenu neutre (`ReportBundle`). `reporting/pdf.py`
+(ReportLab) et `reporting/excel.py` (OpenPyXL) ne font que le présenter.
+
+**Contenu.** Présentation, synthèse des indicateurs, recommandations quantitatives,
+allocation (poids, montants, bêtas, contributions au risque), analyse sectorielle, VaR/CVaR à
+95 % et 99 % (historique, normale, Cornish-Fisher, une période et horizon), contributions au
+risque, performance simulée et replis, stress tests, sensibilité aux corrélations, matrice
+de corrélation, frontière efficiente (points vérifiés uniquement), méthodologie, données
+utilisées, hypothèses et limites des modèles.
+
+**Recommandations quantitatives.** Règles explicites, chacune affichée avec son seuil :
+écart à la frontière > 0,5 point de volatilité ; nombre effectif de titres (1/HHI) < 5 ;
+ligne > 25 % ; secteur > 40 % ; part du risque > 1,5 × poids (et > 15 %) ; CVaR historique
+> 1,2 × CVaR normale (queues épaisses) ; pire scénario de stress ; historique plus court que
+250 séances, 104 semaines ou 36 mois ; taux sans risque non documenté. Ce sont des constats,
+pas des conseils en investissement personnalisés.
+
+**Excel.** Valeurs numériques réelles (pas de texte) avec formats français, totaux par
+formules, échelle de couleurs sur les corrélations, série des rendements utilisés.
+
+**Marquage.** En mode démonstration, le PDF porte un filigrane « DÉMONSTRATION — données
+fictives » sur chaque page, la mention figure en tête de chaque feuille Excel et le nom des
+fichiers se termine par `_DEMO`. Les graphiques des rapports utilisent une charte claire
+isolée du thème sombre de l'interface.

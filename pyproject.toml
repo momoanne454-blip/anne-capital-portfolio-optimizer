@@ -27,7 +27,7 @@ dependencies = [
 
 [project.optional-dependencies]
 mip = ["pyscipopt>=5.0"]          # cardinalité (MIQP) — optionnel
-dev = ["pytest>=8", "pytest-cov>=5", "pytest-qt>=4.4", "ruff>=0.5", "mypy>=1.10", "pandas-stubs"]
+dev = ["pytest>=8", "pypdf>=4", "pytest-cov>=5", "pytest-qt>=4.4", "ruff>=0.5", "mypy>=1.10", "pandas-stubs"]
 build = ["pyinstaller>=6.6"]
 
 [project.scripts]
