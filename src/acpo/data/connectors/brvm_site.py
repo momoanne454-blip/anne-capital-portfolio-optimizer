@@ -66,6 +66,8 @@ class BrvmSnapshot:
     session_date: date
     quotes: list[QuoteRow]
     indices: dict[str, float] = field(default_factory=dict)   # code ACPO -> valeur
+    index_changes: dict[str, float] = field(default_factory=dict)   # code -> variation %
+    market_stats: dict[str, float] = field(default_factory=dict)    # agrégats de séance (FCFA)
     sectors: dict[str, Sector] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
@@ -163,6 +165,34 @@ def parse_index_values(html: bytes | str) -> dict[str, float]:
     return out
 
 
+_MARKET_STATS = {
+    "valeur des transactions": "VALEUR_TRANSACTIONS",
+    "capitalisation actions": "CAPITALISATION_ACTIONS",
+    "capitalisation des obligations": "CAPITALISATION_OBLIGATIONS",
+}
+
+
+def parse_market_activity(html: bytes | str) -> tuple[dict[str, float], dict[str, float]]:
+    """Encadré « Activités du marché » : agrégats de séance et variations des indices (%)."""
+    doc = lxml.html.fromstring(html)
+    stats: dict[str, float] = {}
+    changes: dict[str, float] = {}
+    for tr in doc.iter("tr"):
+        cells = [" ".join(td.text_content().split()) for td in tr.iter("td")]
+        if len(cells) < 2:
+            continue
+        key = cells[0].strip().lower()
+        if key in _MARKET_STATS:
+            v = parse_number(cells[1])
+            if v is not None:
+                stats[_MARKET_STATS[key]] = v
+        elif cells[0] in _INDEX_CODES and len(cells) >= 3:
+            ch = parse_number(cells[2])
+            if ch is not None:
+                changes[_INDEX_CODES[cells[0]]] = ch
+    return stats, changes
+
+
 def parse_sector_page(html: bytes | str) -> list[str]:
     _, rows = parse_quotes_page(html)
     return [r.symbol for r in rows]
@@ -173,7 +203,8 @@ def fetch_snapshot(fetch: Fetcher | None = None) -> BrvmSnapshot:
     get = fetch or PoliteFetcher()
     main_page = get(BASE_URL + QUOTES_PATH)
     session, quotes = parse_quotes_page(main_page)
-    snap = BrvmSnapshot(session, quotes, parse_index_values(main_page))
+    stats, changes = parse_market_activity(main_page)
+    snap = BrvmSnapshot(session, quotes, parse_index_values(main_page), changes, stats)
     for sector, path in SECTOR_PAGES.items():
         for sym in parse_sector_page(get(BASE_URL + path)):
             if sym in snap.sectors and snap.sectors[sym] is not sector:

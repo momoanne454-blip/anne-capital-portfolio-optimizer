@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from acpo import APP_NAME, OWNER, __version__
 
@@ -13,6 +15,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--version", action="version", version=f"ACPO {__version__}")
     p.add_argument("--check-env", action="store_true",
                    help="Vérifie les dépendances et les solveurs disponibles.")
+    p.add_argument("--report", metavar="FICHIER",
+                   help="Écrit le diagnostic dans ce fichier (utile pour l'exécutable "
+                        "Windows, qui n'a pas de console).")
     return p
 
 
@@ -22,7 +27,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         from acpo.core.environment import check_environment
 
         report = check_environment()
-        print(report.format())
+        text = report.format()
+        if args.report:
+            Path(args.report).write_text(text, encoding="utf-8")
+        if sys.stdout is not None:  # None dans un exécutable « fenêtré »
+            print(text)
         return 0 if report.ok else 1
     from acpo.ui.app import run
 

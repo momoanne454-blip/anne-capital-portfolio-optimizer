@@ -31,7 +31,7 @@ def setup_logging(log_dir: Path, level: str = "INFO", *, console: bool = True,
     setattr(fh, _HANDLER_TAG, True)
     logger.addHandler(fh)
 
-    if console:
+    if console and sys.stderr is not None:  # pas de console dans l'exécutable fenêtré
         ch = logging.StreamHandler(sys.stderr)
         ch.setFormatter(formatter)
         setattr(ch, _HANDLER_TAG, True)

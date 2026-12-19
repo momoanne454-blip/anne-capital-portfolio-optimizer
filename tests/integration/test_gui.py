@@ -33,8 +33,11 @@ def test_all_pages_render_with_real_snapshot(qtbot, tmp_path: Path) -> None:  # 
         assert win.page_title.text() == name
     universe = win.views[1]
     assert universe.table.rowCount() == 48  # type: ignore[attr-defined]
+    win.nav.setCurrentRow(0)
     dashboard = win.views[0]
-    assert dashboard.k_universe._value.text() == "48"  # type: ignore[attr-defined]
+    assert dashboard.k_data._value.text() == "48"  # type: ignore[attr-defined]
+    assert "Mds FCFA" in dashboard.k_cap._value.text()  # type: ignore[attr-defined]
+    assert dashboard.k_breadth._value.text() == "13 · 25 · 10"  # type: ignore[attr-defined]
     planned = [v for v in win.views if isinstance(v, PlannedView)]
     assert len(planned) == 9 and all("Phase" in v.subtitle for v in planned)
     ctx.close()

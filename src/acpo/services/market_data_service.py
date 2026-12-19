@@ -26,6 +26,8 @@ from acpo.persistence.repositories import (
     IndexRepository,
     PriceRepository,
     SecurityRepository,
+    SnapshotRepository,
+    SnapshotRow,
     SourceRepository,
 )
 
@@ -213,6 +215,15 @@ def sync_brvm(db: Database, *, settings: Settings, today: date,
             idx_repo.upsert_values(code, [(snap.session_date, value, brvm_site.SOURCE_ID,
                                            ValidationStatus.VALIDATED)], batch_id)
             report.indices_stored.append(code)
+    src = brvm_site.SOURCE_ID
+    snap_rows = [SnapshotRow(snap.session_date, "action", q.symbol, q.name, q.close,
+                             q.previous_close, q.change_pct, q.volume, src) for q in snap.quotes]
+    snap_rows += [SnapshotRow(snap.session_date, "indice", code, code, value, None,
+                              snap.index_changes.get(code), None, src)
+                  for code, value in snap.indices.items()]
+    snap_rows += [SnapshotRow(snap.session_date, "marche", code, code, value, None, None, None,
+                              src) for code, value in snap.market_stats.items()]
+    SnapshotRepository(db).upsert_many(snap_rows)
     batches.finalize(batch_id, read=len(rows), accepted=len(rep.accepted),
                      rejected=len(rep.rejected),
                      report=_report_json(rep, {"avertissements_synchro": report.warnings}))

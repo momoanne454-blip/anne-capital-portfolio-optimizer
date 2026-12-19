@@ -13,17 +13,17 @@ from PySide6.QtWidgets import (
 )
 
 from acpo.core.enums import Country, Sector
-from acpo.persistence.repositories import PriceRepository, SecurityRepository
+from acpo.persistence.repositories import PriceRepository, SecurityRepository, SnapshotRepository
 from acpo.services.app_context import AppContext
 from acpo.services.market_data_service import BrvmSyncReport, sync_brvm
 from acpo.services.referential_service import load_referential
 from acpo.ui import theme
 from acpo.ui.views.base import View
-from acpo.ui.widgets.common import DataTable, hrow, notice
+from acpo.ui.widgets.common import DataTable, fmt_change, hrow, notice
 from acpo.ui.workers import run_task
 
-HEADERS = ["Symbole", "Société", "Secteur", "Pays", "Dernier cours (FCFA)", "Date",
-           "Volume", "Données", "Référentiel"]
+HEADERS = ["Symbole", "Société", "Secteur", "Pays", "Dernier cours (FCFA)", "Var. (%)",
+           "Date", "Volume", "Données", "Référentiel"]
 
 
 class UniverseView(View):
@@ -58,7 +58,7 @@ class UniverseView(View):
             "secteurs, cours de la dernière séance). Le pays est lu dans le nom officiel publié. "
             "Les titres importés sont au statut « brut » jusqu'à validation par l'analyste.")
         self.body.addWidget(self.info)
-        self.table = DataTable(HEADERS, stretch_column=1)
+        self.table = DataTable(HEADERS, stretch_column=1, formats={5: fmt_change})
         self.table.setMinimumHeight(520)
         self.body.addWidget(self.table, 1)
 
@@ -72,6 +72,10 @@ class UniverseView(View):
         fresh = {f.symbol: f for f in PriceRepository(db).freshness(
             [s.symbol for s in secs], self.ctx.today,
             self.ctx.settings.data_quality.stale_after_days)}
+        snaps = SnapshotRepository(db)
+        session = snaps.latest_session()
+        change = ({r.code: r.change_pct for r in snaps.session(session, "action")}
+                  if session else {})
         rows: list[list[object]] = []
         colors: dict[tuple[int, int], str] = {}
         for i, s in enumerate(secs):
@@ -80,12 +84,14 @@ class UniverseView(View):
             f = fresh[s.symbol]
             rows.append([s.symbol, s.name, s.sector.label if s.sector else "—", s.country.label,
                          float(last[1]) if last else None,
+                         change.get(s.symbol),
                          date.fromisoformat(last[0]).strftime("%d/%m/%Y") if last else "—",
                          float(last[2]) if last and last[2] is not None else None,
                          f.state, s.status.value])
-            colors[(i, 7)] = {"à jour": theme.GREEN, "ancienne": theme.AMBER}.get(f.state,
+            colors[(i, 5)] = theme.change_color(change.get(s.symbol))
+            colors[(i, 8)] = {"à jour": theme.GREEN, "ancienne": theme.AMBER}.get(f.state,
                                                                                 theme.RED)
-            colors[(i, 8)] = theme.GREEN if s.status.usable else theme.GREY_TEXT
+            colors[(i, 9)] = theme.GREEN if s.status.usable else theme.GREY_TEXT
         self.table.fill(rows, colors)
 
     # ------------------------------------------------------------------ actions

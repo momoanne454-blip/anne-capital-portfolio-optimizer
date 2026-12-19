@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
@@ -72,8 +72,10 @@ def hrow(*widgets: QWidget, stretch_last: bool = False) -> QWidget:
 class DataTable(QTableWidget):
     """Tableau en lecture seule, triable, à alignement numérique automatique."""
 
-    def __init__(self, headers: Sequence[str], stretch_column: int | None = None) -> None:
+    def __init__(self, headers: Sequence[str], stretch_column: int | None = None,
+                 formats: dict[int, Callable[[float], str]] | None = None) -> None:
         super().__init__(0, len(headers))
+        self.formats = formats or {}
         self.setHorizontalHeaderLabels(list(headers))
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -98,7 +100,7 @@ class DataTable(QTableWidget):
                 item = QTableWidgetItem()
                 if isinstance(v, int | float) and not isinstance(v, bool):
                     item.setData(Qt.ItemDataRole.DisplayRole, v)
-                    item.setText(fmt_number(v))
+                    item.setText(self.formats[j](v) if j in self.formats else fmt_number(v))
                     item.setData(Qt.ItemDataRole.UserRole, v)
                     item.setTextAlignment(Qt.AlignmentFlag.AlignRight
                                           | Qt.AlignmentFlag.AlignVCenter)
@@ -110,9 +112,81 @@ class DataTable(QTableWidget):
         self.setSortingEnabled(True)
 
 
+def fmt_change(v: float) -> str:
+    """Variation en % avec signe et deux décimales (« +3,77 »)."""
+    return f"{v:+.2f}".replace(".", ",")
+
+
 def fmt_number(v: float, decimals: int | None = None) -> str:
     """Format français : espace fine pour les milliers, virgule décimale."""
     if decimals is None:
         decimals = 0 if float(v).is_integer() else 2
     s = f"{v:,.{decimals}f}".replace(",", "\u202f").replace(".", ",")
     return s
+
+
+class ChartCard(QFrame):
+    """Carte contenant un titre, un graphique et une note de source."""
+
+    def __init__(self, title: str, chart: QWidget, note: str = "") -> None:
+        super().__init__()
+        self.setObjectName("card")
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(14, 12, 14, 10)
+        lay.setSpacing(6)
+        t = QLabel(title)
+        t.setObjectName("chartTitle")
+        lay.addWidget(t)
+        lay.addWidget(chart, 1)
+        self.note = QLabel(note)
+        self.note.setObjectName("chartNote")
+        self.note.setWordWrap(True)
+        lay.addWidget(self.note)
+
+
+class TickerBar(QWidget):
+    """Bandeau des indices et agrégats de séance."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("ticker")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.lay = QHBoxLayout(self)
+        self.lay.setContentsMargins(18, 10, 18, 10)
+        self.lay.setSpacing(22)
+
+    def set_items(self, items: Sequence[tuple[str, str, str, str]]) -> None:
+        """items : (nom, valeur, texte de variation, style « up »/« down »/« flat »/« »)."""
+        while self.lay.count():
+            it = self.lay.takeAt(0)
+            w = it.widget() if it is not None else None
+            if w is not None:
+                w.deleteLater()
+        for i, (name, value, change, style) in enumerate(items):
+            if i:
+                sep = QFrame()
+                sep.setObjectName("tickSep")
+                sep.setFrameShape(QFrame.Shape.VLine)
+                self.lay.addWidget(sep)
+            box = QWidget()
+            bl = QVBoxLayout(box)
+            bl.setContentsMargins(0, 0, 0, 0)
+            bl.setSpacing(1)
+            n = QLabel(name.upper())
+            n.setObjectName("tickName")
+            row = QWidget()
+            rl = QHBoxLayout(row)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.setSpacing(8)
+            v = QLabel(value)
+            v.setObjectName("tickValue")
+            rl.addWidget(v)
+            if change:
+                c = QLabel(change)
+                c.setObjectName({"up": "tickUp", "down": "tickDown"}.get(style, "tickFlat"))
+                rl.addWidget(c)
+            rl.addStretch(1)
+            bl.addWidget(n)
+            bl.addWidget(row)
+            self.lay.addWidget(box)
+        self.lay.addStretch(1)

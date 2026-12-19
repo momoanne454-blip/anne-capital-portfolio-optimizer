@@ -74,3 +74,7 @@ warn_unused_ignores = true
 [[tool.mypy.overrides]]
 module = ["lxml.*", "cvxpy.*", "scipy.*", "sklearn.*", "statsmodels.*", "plotly.*", "reportlab.*", "openpyxl.*", "matplotlib.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["acpo.ui.charts"]
+disallow_untyped_calls = false   # API Matplotlib/Qt non annotée

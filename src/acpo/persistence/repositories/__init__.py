@@ -6,6 +6,7 @@ from acpo.persistence.repositories.import_batches import ImportBatch, ImportBatc
 from acpo.persistence.repositories.indices import IndexRepository
 from acpo.persistence.repositories.prices import FreshnessRow, PriceRepository
 from acpo.persistence.repositories.securities import SecurityRepository
+from acpo.persistence.repositories.snapshots import SnapshotRepository, SnapshotRow
 from acpo.persistence.repositories.sources import SourceRepository
 
 __all__ = [
@@ -17,5 +18,7 @@ __all__ = [
     "IndexRepository",
     "PriceRepository",
     "SecurityRepository",
+    "SnapshotRepository",
+    "SnapshotRow",
     "SourceRepository",
 ]

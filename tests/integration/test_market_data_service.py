@@ -63,3 +63,19 @@ def test_sync_brvm_from_recorded_pages(db: Database) -> None:
     snts = SecurityRepository(db).get("SNTS")
     assert snts is not None and snts.status is ValidationStatus.VALIDATED
     assert "Séance BRVM du 18/12/2026" in rep2.summary()
+
+
+def test_sync_stores_session_snapshot(db: Database) -> None:
+    from acpo.persistence.repositories import SnapshotRepository
+
+    sync_brvm(db, settings=Settings(), today=TODAY, fetch=recorded_fetch)
+    repo = SnapshotRepository(db)
+    d = repo.latest_session()
+    assert d == date(2026, 12, 18)
+    actions = repo.session(d, "action")
+    assert len(actions) == 48
+    bbgc = next(r for r in actions if r.code == "BBGC")
+    assert (bbgc.previous_value, bbgc.value, bbgc.change_pct) == (7995, 7995, -0.06)
+    assert {r.code for r in repo.session(d, "indice")} == {"BRVM-C", "BRVM-30", "BRVM-PRES"}
+    assert {r.code for r in repo.session(d, "marche")} == {
+        "VALEUR_TRANSACTIONS", "CAPITALISATION_ACTIONS", "CAPITALISATION_OBLIGATIONS"}

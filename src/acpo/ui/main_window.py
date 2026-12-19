@@ -70,7 +70,7 @@ class MainWindow(QMainWindow):
         brand = QLabel("ANNE CAPITAL")
         brand.setObjectName("brand")
         sub = QLabel("PORTFOLIO OPTIMIZER · BRVM")
-        sub.setObjectName("brandSub")
+        sub.setObjectName("brandAccent")
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
         for i, name in enumerate(NAV, start=1):

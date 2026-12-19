@@ -42,3 +42,16 @@ def test_cli(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 
     monkeypatch.setattr(acpo.ui.app, "run", lambda: 0)   # sans argument : interface graphique
     assert main([]) == 0
+
+
+def test_check_env_without_console(tmp_path, monkeypatch):
+    """Exécutable Windows « fenêtré » : pas de stdout, le rapport va dans un fichier."""
+    import sys
+
+    from acpo.__main__ import main
+
+    monkeypatch.setattr(sys, "stdout", None)
+    out = tmp_path / "diag.txt"
+    code = main(["--check-env", "--report", str(out)])
+    assert out.read_text(encoding="utf-8").strip()
+    assert code in (0, 1)

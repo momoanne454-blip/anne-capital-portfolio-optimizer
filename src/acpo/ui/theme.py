@@ -1,69 +1,100 @@
-"""Charte graphique ANNE CAPITAL ADVISORY : bleu nuit, blanc, gris, accents vert et bleu."""
+"""Charte graphique ANNE CAPITAL ADVISORY — thème « salle des marchés ».
+
+Bleu nuit profond, surfaces sombres, texte clair ; vert = hausse, rouge = baisse,
+bleu = accent ; chiffres en police tabulaire.
+"""
 
 from __future__ import annotations
 
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication
 
-NAVY = "#0B1F3A"
-NAVY_2 = "#132C4F"
-NAVY_3 = "#1C3A63"
-BLUE = "#2F80ED"
-GREEN = "#1FA971"
-RED = "#D64545"
-AMBER = "#E0A100"
-GREY_BG = "#F3F5F8"
-GREY_LINE = "#DDE2EA"
-GREY_TEXT = "#5B6B82"
-TEXT = "#1B2738"
-WHITE = "#FFFFFF"
+SIDEBAR = "#060D19"
+BG = "#0A1322"
+SURFACE = "#101C2F"
+SURFACE_2 = "#162740"
+LINE = "#20324D"
+TEXT = "#E6EDF7"
+MUTED = "#8DA2BF"
+BLUE = "#3B82F6"
+GREEN = "#22C55E"
+RED = "#EF4444"
+AMBER = "#F5B700"
+GREY = "#64748B"
+# Compatibilité avec les vues existantes.
+NAVY, GREY_TEXT, WHITE = SIDEBAR, MUTED, "#FFFFFF"
 FONT_STACK = '"Segoe UI", "Inter", "DejaVu Sans", sans-serif'
 
 STYLESHEET = f"""
 * {{ font-family: {FONT_STACK}; font-size: 10pt; color: {TEXT}; }}
-QMainWindow, QWidget#content {{ background: {GREY_BG}; }}
-QWidget#sidebar {{ background: {NAVY}; }}
-QLabel#brand {{ color: {WHITE}; font-size: 13pt; font-weight: 700; padding: 18px 16px 2px 16px; }}
-QLabel#brandSub {{ color: #8FA6C6; font-size: 8.5pt; padding: 0 16px 16px 16px;
-                   letter-spacing: 1px; }}
-QListWidget#nav {{ background: {NAVY}; border: none; outline: none; padding: 4px 8px; }}
-QListWidget#nav::item {{ color: #C9D6EA; padding: 9px 10px; border-radius: 6px; margin: 1px 0; }}
-QListWidget#nav::item:hover {{ background: {NAVY_2}; color: {WHITE}; }}
-QListWidget#nav::item:selected {{ background: {NAVY_3}; color: {WHITE};
+QMainWindow, QWidget#content, QStackedWidget {{ background: {BG}; }}
+QWidget#sidebar {{ background: {SIDEBAR}; border-right: 1px solid {LINE}; }}
+QLabel#brand {{ color: {TEXT}; font-size: 14pt; font-weight: 800; padding: 20px 18px 0 18px;
+               letter-spacing: 1px; }}
+QLabel#brandAccent {{ color: {GREEN}; font-size: 7.5pt; font-weight: 700;
+                     padding: 2px 18px 18px 18px; letter-spacing: 1px; }}
+QListWidget#nav {{ background: {SIDEBAR}; border: none; outline: none; padding: 4px 10px; }}
+QListWidget#nav::item {{ color: {MUTED}; padding: 9px 10px; border-radius: 6px; margin: 1px 0; }}
+QListWidget#nav::item:hover {{ background: {SURFACE}; color: {TEXT}; }}
+QListWidget#nav::item:selected {{ background: {SURFACE_2}; color: {TEXT};
                                   border-left: 3px solid {GREEN}; }}
-QLabel#sidebarFooter {{ color: #7F93B2; font-size: 8pt; padding: 12px 16px; }}
-QWidget#topbar {{ background: {WHITE}; border-bottom: 1px solid {GREY_LINE}; }}
-QLabel#pageTitle {{ font-size: 16pt; font-weight: 700; color: {NAVY}; }}
-QLabel#pageSubtitle {{ color: {GREY_TEXT}; }}
-QLabel#badgeProd {{ background: #E7F6EF; color: {GREEN}; border-radius: 10px;
-                    padding: 3px 10px; font-weight: 600; font-size: 8.5pt; }}
-QLabel#badgeDemo {{ background: #FFF4D6; color: #9A6B00; border-radius: 10px;
-                    padding: 3px 10px; font-weight: 700; font-size: 8.5pt; }}
-QFrame#card {{ background: {WHITE}; border: 1px solid {GREY_LINE}; border-radius: 10px; }}
-QLabel#cardLabel {{ color: {GREY_TEXT}; font-size: 8.5pt; text-transform: uppercase; }}
-QLabel#cardValue {{ font-size: 18pt; font-weight: 700; color: {NAVY}; }}
-QLabel#cardNote {{ color: {GREY_TEXT}; font-size: 8.5pt; }}
-QLabel#sectionTitle {{ font-size: 11pt; font-weight: 700; color: {NAVY}; }}
-QLabel#notice {{ background: #EEF4FD; border: 1px solid #CFE0FA; border-radius: 8px;
-                 padding: 10px 12px; color: {NAVY_3}; }}
-QLabel#warning {{ background: #FFF8E6; border: 1px solid #F2DDA4; border-radius: 8px;
-                  padding: 10px 12px; color: #7A5A00; }}
-QPushButton {{ background: {WHITE}; border: 1px solid {GREY_LINE}; border-radius: 6px;
-               padding: 7px 14px; }}
-QPushButton:hover {{ border-color: {BLUE}; color: {BLUE}; }}
-QPushButton#primary {{ background: {BLUE}; color: {WHITE}; border: none; font-weight: 600; }}
-QPushButton#primary:hover {{ background: #1F6FDB; color: {WHITE}; }}
-QPushButton:disabled {{ color: #A9B4C4; background: #F0F2F5; }}
+QLabel#sidebarFooter {{ color: {GREY}; font-size: 8pt; padding: 12px 18px; }}
+QWidget#topbar {{ background: {BG}; border-bottom: 1px solid {LINE}; }}
+QLabel#pageTitle {{ font-size: 17pt; font-weight: 800; color: {TEXT}; }}
+QLabel#pageSubtitle {{ color: {MUTED}; }}
+QLabel#badgeProd {{ background: rgba(34,197,94,0.12); color: {GREEN}; border: 1px solid
+                    rgba(34,197,94,0.35); border-radius: 11px; padding: 3px 12px;
+                    font-weight: 700; font-size: 8.5pt; }}
+QLabel#badgeDemo {{ background: rgba(245,183,0,0.12); color: {AMBER}; border: 1px solid
+                    rgba(245,183,0,0.4); border-radius: 11px; padding: 3px 12px;
+                    font-weight: 800; font-size: 8.5pt; }}
+QWidget#ticker {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 10px; }}
+QLabel#tickName {{ color: {MUTED}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }}
+QLabel#tickValue {{ font-size: 13pt; font-weight: 800; }}
+QLabel#tickUp {{ color: {GREEN}; font-weight: 700; }}
+QLabel#tickDown {{ color: {RED}; font-weight: 700; }}
+QLabel#tickFlat {{ color: {MUTED}; font-weight: 700; }}
+QFrame#tickSep {{ background: {LINE}; max-width: 1px; }}
+QFrame#card {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 10px; }}
+QLabel#cardLabel {{ color: {MUTED}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }}
+QLabel#cardValue {{ font-size: 19pt; font-weight: 800; color: {TEXT}; }}
+QLabel#cardNote {{ color: {MUTED}; font-size: 8.5pt; }}
+QLabel#chartTitle {{ font-size: 10.5pt; font-weight: 700; color: {TEXT}; }}
+QLabel#chartNote {{ color: {MUTED}; font-size: 8pt; }}
+QLabel#sectionTitle {{ font-size: 11pt; font-weight: 700; color: {TEXT}; }}
+QLabel#notice {{ background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.35);
+                 border-radius: 8px; padding: 10px 12px; color: #C7D7F2; }}
+QLabel#warning {{ background: rgba(245,183,0,0.10); border: 1px solid rgba(245,183,0,0.4);
+                  border-radius: 8px; padding: 10px 12px; color: #F3D98A; }}
+QPushButton {{ background: {SURFACE_2}; border: 1px solid {LINE}; border-radius: 6px;
+               padding: 7px 14px; color: {TEXT}; }}
+QPushButton:hover {{ border-color: {BLUE}; }}
+QPushButton#primary {{ background: {BLUE}; color: white; border: none; font-weight: 700; }}
+QPushButton#primary:hover {{ background: #2563EB; }}
+QPushButton:disabled {{ color: {GREY}; background: {SURFACE}; }}
 QLineEdit, QComboBox, QDoubleSpinBox, QSpinBox, QDateEdit {{
-    background: {WHITE}; border: 1px solid {GREY_LINE}; border-radius: 6px; padding: 5px 8px; }}
-QLineEdit:focus, QComboBox:focus {{ border-color: {BLUE}; }}
-QTableWidget {{ background: {WHITE}; border: 1px solid {GREY_LINE}; border-radius: 8px;
-                gridline-color: #EEF1F5; selection-background-color: #E3EDFC;
-                selection-color: {TEXT}; alternate-background-color: #FAFBFD; }}
-QHeaderView::section {{ background: #F7F9FC; color: {GREY_TEXT}; font-weight: 600;
-                        border: none; border-bottom: 1px solid {GREY_LINE}; padding: 7px; }}
-QStatusBar {{ background: {WHITE}; border-top: 1px solid {GREY_LINE}; color: {GREY_TEXT}; }}
+    background: {SURFACE}; border: 1px solid {LINE}; border-radius: 6px; padding: 5px 8px;
+    color: {TEXT}; selection-background-color: {BLUE}; }}
+QLineEdit:focus, QComboBox:focus, QDoubleSpinBox:focus {{ border-color: {BLUE}; }}
+QLineEdit:disabled, QDoubleSpinBox:disabled, QDateEdit:disabled {{ color: {GREY}; }}
+QComboBox QAbstractItemView {{ background: {SURFACE}; border: 1px solid {LINE};
+                               selection-background-color: {SURFACE_2}; }}
+QCheckBox {{ color: {TEXT}; }}
+QTableWidget {{ background: {SURFACE}; border: 1px solid {LINE}; border-radius: 8px;
+                gridline-color: {LINE}; selection-background-color: {SURFACE_2};
+                selection-color: {TEXT}; alternate-background-color: #0D182A; }}
+QHeaderView::section {{ background: {SURFACE}; color: {MUTED}; font-weight: 700;
+                        font-size: 8.5pt; border: none; border-bottom: 1px solid {LINE};
+                        padding: 8px; }}
+QTableCornerButton::section {{ background: {SURFACE}; border: none; }}
+QStatusBar {{ background: {SIDEBAR}; border-top: 1px solid {LINE}; color: {MUTED}; }}
 QScrollArea {{ border: none; background: transparent; }}
+QScrollBar:vertical {{ background: {BG}; width: 10px; }}
+QScrollBar::handle:vertical {{ background: {LINE}; border-radius: 5px; min-height: 30px; }}
+QScrollBar:horizontal {{ background: {BG}; height: 10px; }}
+QScrollBar::handle:horizontal {{ background: {LINE}; border-radius: 5px; }}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QMessageBox, QInputDialog, QFileDialog {{ background: {SURFACE}; }}
 """
 
 
@@ -71,3 +102,9 @@ def apply(app: QApplication) -> None:
     """Applique la charte et la locale française (virgule décimale) à l'application."""
     QLocale.setDefault(QLocale(QLocale.Language.French, QLocale.Country.France))
     app.setStyleSheet(STYLESHEET)
+
+
+def change_color(pct: float | None) -> str:
+    if pct is None or abs(pct) < 1e-12:
+        return MUTED
+    return GREEN if pct > 0 else RED
