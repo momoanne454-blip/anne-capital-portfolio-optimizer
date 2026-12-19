@@ -16,6 +16,10 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 |---|---|
 | ![Analyse](docs/captures/06_analyse_quantitative_DEMO.png) | ![Corrélation](docs/captures/08_matrice_correlation_DEMO.png) |
 
+| Optimisation (DÉMO) | Comparaison des méthodes (DÉMO) |
+|---|---|
+| ![Optimisation](docs/captures/10_optimisation_resultat_DEMO.png) | ![Comparaison](docs/captures/12_comparaison_methodes_DEMO.png) |
+
 Les captures marquées DÉMO utilisent le jeu de données fictif du mode démonstration
 (Paramètres → Mode de fonctionnement), faute d'historiques réels en ligne.
 
@@ -25,8 +29,9 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 |---|---|
 | 1. Architecture · 2. Base et référentiel · 3. Import et nettoyage | Terminées |
 | 4. Calculs statistiques et financiers (+ vues Analyse et Corrélation) | Terminée |
-| 5 à 8. Optimisation, risques, frontière, backtesting | À venir |
-| 9. Interface complète | En cours (6 vues sur 13) |
+| 5. Moteur d'optimisation (+ vue Optimisation) | Terminée |
+| 6 à 8. Risques, frontière, backtesting | À venir |
+| 9. Interface complète | En cours (7 vues sur 13) |
 | 10 à 12. Rapports, validation, exécutable final | À venir (construction Windows automatisée) |
 
 Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).

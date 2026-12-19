@@ -19,14 +19,12 @@ from acpo.ui.views.base import View
 from acpo.ui.views.correlation import CorrelationView
 from acpo.ui.views.dashboard import DashboardView
 from acpo.ui.views.market_data import MarketDataView
+from acpo.ui.views.optimization import OptimizationView
 from acpo.ui.views.placeholder import PlannedView
 from acpo.ui.views.settings_view import SettingsView
 from acpo.ui.views.universe import UniverseView
 
 PLANNED = {
-    "Optimisation du portefeuille": ("Phase 5", "Variance minimale, Sharpe maximal, rendement "
-                                     "cible, risque maximal, CVaR, Black-Litterman, sous "
-                                     "contraintes, avec vérification de chaque solution."),
     "Frontière efficiente": ("Phase 7", "Frontière de Markowitz interactive : portefeuille de "
                              "variance minimale, portefeuille de Sharpe maximal, composition au "
                              "clic."),
@@ -121,6 +119,8 @@ class MainWindow(QMainWindow):
                 view = AnalysisView(ctx)
             elif name == "Matrice de corrélation":
                 view = CorrelationView(ctx)
+            elif name == "Optimisation du portefeuille":
+                view = OptimizationView(ctx)
             elif name == "Paramètres":
                 view = SettingsView(ctx)
             else:

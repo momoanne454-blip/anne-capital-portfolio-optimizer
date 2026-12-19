@@ -94,6 +94,11 @@ def test_historical_var_cvar_reference():
     assert ds.historical_var(r, 0.95) == pytest.approx(0.4505)
     assert ds.historical_cvar(r, 0.95) == pytest.approx(0.48)
     assert ds.historical_cvar(r, 0.99) >= ds.historical_var(r, 0.99)
+    # k = 2,5 pertes : (0,50 + 0,49 + 0,5 × 0,48) / 2,5
+    assert ds.historical_cvar(r, 0.975) == pytest.approx((0.50 + 0.49 + 0.24) / 2.5)
+    # Égalités : la valeur ne dépend pas du nombre de scénarios ex aequo au quantile.
+    ties = pd.Series([-0.1] * 3 + [0.0] * 57)
+    assert ds.historical_cvar(ties, 0.95) == pytest.approx(0.1)
     with pytest.raises(ValueError):
         ds.historical_var(r, 1.2)
 

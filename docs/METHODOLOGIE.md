@@ -1,4 +1,4 @@
-# Méthodologie des calculs (Phase 4)
+# Méthodologie des calculs (Phases 4 et 5)
 
 Toutes les formules sont implémentées dans `src/acpo/quant/` et vérifiées par
 `tests/unit/test_quant.py` sur des valeurs calculées à la main ou par des
@@ -30,7 +30,7 @@ bibliothèques de référence (NumPy, SciPy, scikit-learn).
 | Alpha de Jensen | MCO : Ri − Rf/N = α + β(Rm − Rf/N) + ε ; alpha annuel = α × N | t de Student et p-value fournis |
 | Maximum drawdown | min(V/max(V) − 1), V = Π(1 + R), valeur initiale 1 | |
 | VaR historique α | −quantile empirique (1 − α) des rendements | perte positive, sur une période |
-| CVaR historique α | −moyenne des rendements ≤ quantile (1 − α) | CVaR ≥ VaR |
+| CVaR historique α | moyenne des k = (1 − α)·T plus fortes pertes (fraction pour la dernière) | Acerbi-Tasche ; identique à l'objectif de Rockafellar-Uryasev ; CVaR ≥ VaR |
 | Skewness | G1 (Fisher-Pearson ajusté) | |
 | Kurtosis | G2, excès (0 pour une loi normale) | |
 
@@ -53,3 +53,71 @@ bibliothèques de référence (NumPy, SciPy, scikit-learn).
 - Sans ajustement des cours pour dividendes, la performance est une performance de prix.
 - Les seuils qualitatifs de l'interprétation automatique (ex. volatilité « élevée » > 30 %)
   sont des repères usuels, indiqués dans le texte, pas des normes.
+
+# Optimisation de portefeuille (Phase 5)
+
+Code : `src/acpo/optim/`. Tests de référence : `tests/reference/test_optim_reference.py`.
+
+## Données d'entrée
+
+- μ : rendements moyens historiques annualisés (Phase 4), ou a posteriori de Black-Litterman.
+- Σ : covariance annualisée de l'estimateur choisi (Ledoit-Wolf par défaut), estimée sur les
+  dates communes. Une matrice singulière ou mal conditionnée est **refusée**.
+- Scénarios CVaR : rendements périodiques historiques communs à tous les titres.
+
+## Méthodes
+
+| Méthode | Problème | Résolution |
+|---|---|---|
+| Variance minimale | min w'Σw | QP convexe (Clarabel) |
+| Markowitz — rendement cible | min w'Σw s.c. μ'w ≥ R* | QP convexe |
+| Sharpe maximal | max (μ'w − Rf)/√(w'Σw) | Charnes-Cooper : min y'Σy s.c. (μ − Rf)'y = 1, Σy = κ ≥ 0, contraintes homogénéisées ; w = y/κ (exact) |
+| Rendement maximal sous risque | max μ'w s.c. ‖Lᵀw‖ ≤ σ* (Σ = LLᵀ) | SOCP |
+| CVaR minimale | min α + Σu/((1 − β)T), u ≥ −Rw − α, u ≥ 0 | LP de Rockafellar-Uryasev (HiGHS) |
+| Black-Litterman | Π = δΣw_marché ; μ_BL = [(τΣ)⁻¹ + P'Ω⁻¹P]⁻¹[(τΣ)⁻¹Π + P'Ω⁻¹Q] ; Σ_BL = Σ + [(τΣ)⁻¹ + P'Ω⁻¹P]⁻¹ ; Ω = diag(PτΣP')·(1 − c)/c | formule fermée, puis Sharpe maximal |
+
+## Contraintes
+
+Somme = 100 % ; pondération maximale par titre ; pondération minimale **des titres détenus**
+(semi-continue) ; nombre minimal/maximal de titres ; pondération maximale par secteur ; positions
+courtes uniquement avec effet de levier explicite (exposition brute maximale) ; rendement cible ;
+volatilité maximale. Contraintes BRVM de liquidité (paramètres de l'utilisateur, aucun par
+défaut) : exclusion des titres peu échangés ; plafond w_i ≤ part × valeur moyenne échangée par
+séance × délai ÷ capital.
+
+Les contraintes de cardinalité et de pondération minimale imposent des variables binaires
+(MIQP, solveur SCIP). Sans SCIP, une heuristique (relaxation, sélection, réoptimisation) est
+appliquée et le résultat porte le statut « heuristique ». Le Sharpe maximal sous contraintes
+entières est recherché sur une grille de 15 portefeuilles de la frontière : statut « heuristique ».
+
+## Garanties
+
+1. **Contraintes incompatibles** détectées avant résolution et expliquées en français (ex. « avec
+   au plus 5 titres, la somme des pondérations maximales n'atteint que 75 % »). Après un échec,
+   le rendement maximal et la volatilité minimale atteignables sont calculés pour expliquer un
+   rendement cible ou une volatilité maximale hors de portée.
+2. **Vérification a posteriori** de chaque contrainte sur la solution renvoyée.
+3. **Recoupement** des problèmes continus de variance minimale avec SciPy (SLSQP).
+4. **Statut** : « Optimal (vérifié) » uniquement si le solveur renvoie « optimal » **et** si
+   toutes les vérifications passent. Sinon : précision insuffisante, contraintes non
+   respectées, heuristique, non convergé ou irréalisable — l'allocation n'est alors jamais
+   présentée comme optimale.
+
+Références de validation : variance minimale et portefeuille tangent sans contrainte (formules
+fermées Σ⁻¹1/1'Σ⁻¹1 et Σ⁻¹(μ − Rf)/1'Σ⁻¹(μ − Rf)), rendement cible (système KKT), cardinalité
+(énumération exhaustive), CVaR (recherche sur grille fine), Black-Litterman (vue égale à
+l'équilibre ⇒ a posteriori = équilibre).
+
+## Allocation en actions
+
+Nombre entier d'actions au dernier cours utilisable (arrondi inférieur puis affectation du
+reliquat au titre le plus en retrait de sa cible), frais selon le barème saisi ; liquidités
+restantes affichées.
+
+## Limites
+
+- Les moyennes historiques sont des estimateurs bruités ; l'optimiseur amplifie leurs erreurs
+  (« maximisation des erreurs »). Les plafonds par titre et par secteur limitent cet effet.
+- La CVaR historique ne contient que les crises observées dans l'historique.
+- Black-Litterman dépend de τ, δ, des capitalisations et des vues : chaque paramètre doit être
+  justifié dans l'application.

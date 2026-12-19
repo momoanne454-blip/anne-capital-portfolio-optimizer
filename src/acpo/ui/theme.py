@@ -66,6 +66,10 @@ QLabel#notice {{ background: rgba(59,130,246,0.10); border: 1px solid rgba(59,13
                  border-radius: 8px; padding: 10px 12px; color: #C7D7F2; }}
 QLabel#warning {{ background: rgba(245,183,0,0.10); border: 1px solid rgba(245,183,0,0.4);
                   border-radius: 8px; padding: 10px 12px; color: #F3D98A; }}
+QLabel#success {{ background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.45);
+                  border-radius: 8px; padding: 10px 12px; color: #A7F3C0; }}
+QLabel#danger {{ background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.45);
+                 border-radius: 8px; padding: 10px 12px; color: #FCA5A5; }}
 QPushButton {{ background: {SURFACE_2}; border: 1px solid {LINE}; border-radius: 6px;
                padding: 7px 14px; color: {TEXT}; }}
 QPushButton:hover {{ border-color: {BLUE}; }}

@@ -10,8 +10,11 @@ Conventions (documentées et testées) :
 * VaR historique au niveau α : perte L telle que P(R ≤ -L) = 1 - α, estimée par le
   quantile empirique (interpolation linéaire) ; exprimée en perte positive, sur
   **une période** de la fréquence des données.
-* CVaR (Expected Shortfall) : moyenne des rendements inférieurs ou égaux au
-  quantile, en perte positive. CVaR ≥ VaR par construction.
+* CVaR (Expected Shortfall) : moyenne des k = (1 − α)·T plus fortes pertes, la
+  dernière étant comptée pour sa fraction si k n'est pas entier (Acerbi et
+  Tasche, 2002). C'est exactement la quantité minimisée par la formulation de
+  Rockafellar et Uryasev ; elle reste stable en cas d'égalités entre scénarios.
+  CVaR ≥ VaR.
 """
 
 from __future__ import annotations
@@ -71,12 +74,21 @@ def historical_var(returns: pd.Series, level: float = 0.95) -> float:
     return float(-np.quantile(r, 1.0 - level))
 
 
-def historical_cvar(returns: pd.Series, level: float = 0.95) -> float:
-    r = returns.dropna().to_numpy(dtype=float)
+def historical_cvar(returns: pd.Series | np.ndarray, level: float = 0.95) -> float:
+    r = (returns.dropna().to_numpy(dtype=float) if isinstance(returns, pd.Series)
+         else np.asarray(returns, dtype=float))
     if r.size == 0:
         return float("nan")
-    q = np.quantile(r, 1.0 - level)
-    return float(-r[r <= q].mean())
+    losses = np.sort(-r)[::-1]                 # pertes, de la plus forte à la plus faible
+    k = (1.0 - level) * r.size
+    whole = int(np.floor(k + 1e-12))
+    total = float(losses[:whole].sum())
+    frac = k - whole
+    if frac > 1e-12 and whole < losses.size:
+        total += frac * float(losses[whole])
+    if k < 1e-12:
+        return float(losses[0])
+    return total / k
 
 
 def sample_skewness(x: pd.Series) -> float:

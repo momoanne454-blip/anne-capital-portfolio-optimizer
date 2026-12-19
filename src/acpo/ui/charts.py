@@ -370,3 +370,73 @@ def draw_heatmap(canvas: ChartCanvas, corr: pd.DataFrame) -> None:
     cb.ax.tick_params(labelsize=7, colors=theme.MUTED)
     cb.outline.set_visible(False)
     canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- optimisation
+
+PALETTE = ["#3B82F6", "#22C55E", "#F5B700", "#A855F7", "#06B6D4", "#F97316", "#EC4899",
+           "#84CC16", "#64748B", "#14B8A6"]
+
+
+def draw_allocation(canvas: ChartCanvas, weights: pd.Series) -> None:
+    """Pondérations (%) en barres horizontales, de la plus forte à la plus faible."""
+    if weights.empty:
+        canvas.empty("Aucune allocation.")
+        return
+    ax = canvas.new_axes()
+    w = weights.sort_values() * 100
+    colors = [theme.BLUE if v >= 0 else theme.RED for v in w.to_numpy()]
+    bars = ax.barh([str(i) for i in w.index], w.to_numpy(), color=colors, height=0.62)
+    lim = float(w.abs().max()) * 1.25 or 1.0
+    ax.set_xlim(min(0.0, float(w.min()) * 1.25), lim)
+    for b, v in zip(bars, w.to_numpy(), strict=True):
+        ax.text(b.get_width() + lim * 0.01, b.get_y() + b.get_height() / 2,
+                f"{fr(float(v), 1)} %", va="center", fontsize=8, color=theme.TEXT,
+                fontweight="bold")
+    ax.tick_params(axis="y", labelsize=8.5, colors=theme.TEXT, length=0)
+    ax.tick_params(axis="x", labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.grid(axis="x", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_donut(canvas: ChartCanvas, shares: pd.Series, center: str, sub: str) -> None:
+    s = shares[shares > 1e-9].sort_values(ascending=False)
+    if s.empty:
+        canvas.empty("Aucune répartition.")
+        return
+    ax = canvas.new_axes()
+    ax.set_aspect("equal", adjustable="datalim")
+    colors = [PALETTE[i % len(PALETTE)] for i in range(len(s))]
+    ax.pie(s.to_numpy(), colors=colors, startangle=90, counterclock=False,
+           wedgeprops={"width": 0.32, "edgecolor": theme.SURFACE, "linewidth": 2})
+    ax.text(0, 0.1, center, ha="center", va="center", fontsize=17, fontweight="bold",
+            color=theme.TEXT)
+    ax.text(0, -0.2, sub, ha="center", va="center", fontsize=7.5, color=theme.MUTED)
+    ax.legend([f"{k} ({fr(float(v) * 100, 1)} %)" for k, v in s.items()], loc="upper center",
+              bbox_to_anchor=(0.5, -0.02), ncols=2, frameon=False, fontsize=7.5,
+              labelcolor=theme.TEXT, handlelength=1, columnspacing=1.2)
+    canvas.draw_idle()
+
+
+def draw_comparison(canvas: ChartCanvas, table: pd.DataFrame) -> None:
+    """Pondérations par titre (lignes) et par méthode (colonnes), barres groupées."""
+    if table.empty:
+        canvas.empty("Aucune allocation à comparer.")
+        return
+    ax = canvas.new_axes()
+    n_s, n_m = table.shape
+    width = 0.8 / n_m
+    x = np.arange(n_s)
+    for j, col in enumerate(table.columns):
+        ax.bar(x + (j - (n_m - 1) / 2) * width, table[col].to_numpy() * 100, width,
+               color=PALETTE[j % len(PALETTE)], label=str(col))
+    ax.set_xticks(x, [str(i) for i in table.index], fontsize=8, color=theme.TEXT)
+    ax.tick_params(axis="y", labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=min(n_m, 5),
+              loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    ax.grid(axis="y", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
