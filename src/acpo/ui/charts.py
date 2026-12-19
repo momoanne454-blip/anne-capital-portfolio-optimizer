@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -52,6 +53,11 @@ class ChartCanvas(FigureCanvasQTAgg):
         self.setFixedHeight(height_px)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setStyleSheet(f"background: {theme.SURFACE};")
+
+    def draw(self) -> None:
+        # Widget Qt détruit avant un rafraîchissement différé : rien à dessiner.
+        with contextlib.suppress(RuntimeError):
+            super().draw()
 
     def sizeHint(self) -> QSize:  # noqa: N802
         return QSize(400, self._height)
@@ -564,4 +570,94 @@ def draw_terminal_hist(canvas: ChartCanvas, terminal: np.ndarray, var95: float,
     ax.set_yticks([])
     ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper right")
     _ = n
+    canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- frontière
+
+def draw_frontier(canvas: ChartCanvas, fr: object, user: object, comps: Sequence[object],
+                  selected: int | None = None) -> None:
+    """Frontière efficiente (points vérifiés cliquables), titres, portefeuilles remarquables."""
+    from acpo.optim.frontier import Frontier, PortfolioPoint
+    assert isinstance(fr, Frontier)
+    ax = canvas.new_axes()
+    a = fr.assets
+    ax.scatter(a["volatilite"] * 100, a["rendement"] * 100, s=28, color=theme.GREY,
+               zorder=2, label="Titres individuels")
+    for s, r in a.iterrows():
+        ax.annotate(str(s), (r["volatilite"] * 100, r["rendement"] * 100), fontsize=7,
+                    color=theme.MUTED, xytext=(4, 3), textcoords="offset points")
+    eff = fr.efficient
+    if eff:
+        x = [p.volatility * 100 for p in eff]  # type: ignore[operator]
+        y = [p.expected_return * 100 for p in eff]  # type: ignore[operator]
+        ax.plot(x, y, color=theme.BLUE, linewidth=2.2, zorder=3)
+        ax.scatter(x, y, s=22, color=theme.BLUE, zorder=4, picker=6,
+                   label="Portefeuilles efficients (cliquables)", gid="frontier")
+        if selected is not None and 0 <= selected < len(eff):
+            ax.scatter([x[selected]], [y[selected]], s=170, facecolors="none",
+                       edgecolors=theme.TEXT, linewidths=1.8, zorder=6)
+    rej = [p for _t, p in fr.rejected if p.volatility is not None]
+    if rej:
+        ax.scatter([p.volatility * 100 for p in rej],  # type: ignore[operator]
+                   [p.expected_return * 100 for p in rej],  # type: ignore[operator]
+                   s=30, facecolors="none", edgecolors=theme.AMBER, zorder=4,
+                   label="Points non vérifiés (exclus)")
+    mv = fr.min_variance
+    if mv.is_optimal:
+        ax.scatter([mv.volatility * 100], [mv.expected_return * 100],  # type: ignore[operator]
+                   marker="D", s=80, color=theme.GREEN, zorder=7, label="Variance minimale")
+    ms = fr.max_sharpe
+    if ms is not None and ms.weights is not None and ms.volatility:
+        ax.scatter([ms.volatility * 100], [ms.expected_return * 100],  # type: ignore[operator]
+                   marker="*", s=230, color=theme.AMBER, zorder=7,
+                   label="Sharpe maximal" + ("" if ms.is_optimal else " (non garanti)"))
+        if ms.is_optimal and fr.rf is not None and eff:
+            xm = max(p.volatility or 0.0 for p in eff) * 100 * 1.05
+            slope = (ms.expected_return - fr.rf) / ms.volatility  # type: ignore[operator]
+            ax.plot([0, xm], [fr.rf * 100, fr.rf * 100 + slope * xm], color=theme.AMBER,
+                    linewidth=1, linestyle="--", zorder=2, label="Droite de marché des capitaux")
+    marks = {"comparaison": ("s", "#A855F7"), "utilisateur": ("P", "#EC4899")}
+    for p in [*comps, *([user] if user is not None else [])]:
+        assert isinstance(p, PortfolioPoint)
+        m, c = marks.get(p.kind, ("s", "#A855F7"))
+        if p.kind == "comparaison" and p.label != "Équipondéré":
+            c = "#06B6D4"
+        ax.scatter([p.volatility * 100], [p.expected_return * 100], marker=m, s=110, color=c,
+                   zorder=8, edgecolors=theme.SURFACE, label=p.label)
+    ax.set_xlabel("Risque : volatilité annuelle", fontsize=8)
+    ax.set_ylabel("Rendement espéré annuel", fontsize=8)
+    ax.set_xlim(left=0)
+    ax.tick_params(labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr_(v)} %")
+    ax.yaxis.set_major_formatter(lambda v, _p: f"{fr_(v)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="lower right")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def fr_(v: float) -> str:
+    return fr(v, 0)
+
+
+def draw_transition(canvas: ChartCanvas, weights: pd.DataFrame, vols: Sequence[float]) -> None:
+    """Carte de transition : composition des portefeuilles efficients selon le risque."""
+    if weights.empty:
+        canvas.empty("Aucun portefeuille efficient.")
+        return
+    ax = canvas.new_axes()
+    w = weights.clip(lower=0)
+    w = w.loc[:, w.max() > 1e-4]
+    x = np.array(vols) * 100
+    ax.stackplot(x, (w.T * 100).to_numpy(), labels=[str(c) for c in w.columns],
+                 colors=[PALETTE[i % len(PALETTE)] for i in range(w.shape[1])], alpha=0.9)
+    ax.set_xlim(float(x.min()), float(x.max()))
+    ax.set_ylim(0, 100)
+    ax.set_xlabel("Volatilité annuelle du portefeuille efficient", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 1)} %")
+    ax.yaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=min(w.shape[1], 8),
+              loc="lower center", bbox_to_anchor=(0.5, 1.0))
     canvas.draw_idle()

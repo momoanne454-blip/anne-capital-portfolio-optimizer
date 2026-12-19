@@ -145,3 +145,38 @@ def test_editor_keeps_exact_weights(qtbot, tmp_path: Path) -> None:  # type: ign
     assert sum(ed.raw_weights().values()) == pytest.approx(1.0, abs=1e-12)
     ed.table.item(0, 2).setText("20")                  # saisie manuelle : valeur tapée
     assert ed.raw_weights()[ed.symbols()[0]] == pytest.approx(0.2)
+
+
+def test_frontier_service_and_view(qtbot, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    from dataclasses import replace
+
+    from acpo.core.config import RiskFreeRate
+    from acpo.services.frontier_service import FrontierRequest, run_frontier
+    from acpo.ui.views.frontier import FrontierView
+
+    ctx = _ctx(tmp_path)
+    ctx.settings = replace(ctx.settings, risk_free=RiskFreeRate(0.04, date(2026, 12, 1),
+                                                                "Taux fictif de test"))
+    v = FrontierView(ctx)
+    qtbot.addWidget(v)
+    v.refresh()
+    v.editor.equal_weight()
+    v.points.setValue(10)
+    req = v.build_request()
+    assert req.user_weights and req.n_points == 10
+    out = run_frontier(ctx.db, ctx.settings, req)
+    assert len(out.frontier.efficient) == 10 and out.user is not None
+    gap = out.gap_to_frontier(out.user)
+    assert gap is None or gap >= -1e-6
+    assert [p.label for p in out.comparisons][:1] == ["Équipondéré"]
+    v.show_outcome(out)
+    assert v.table.rowCount() == 10 and v.marks.rowCount() >= 3
+    assert v.use_btn.isEnabled()                       # Sharpe maximal affiché d'office
+    v.select(0)
+    assert v.selected == 0 and v.comp.rowCount() >= 1
+    v._row_clicked(9, 0)
+    assert v.selected == 9
+    v._use()
+    assert ctx.last_weights and "Frontière" in ctx.last_weights_label
+    bad = run_frontier(ctx.db, ctx.settings, FrontierRequest(req.base, 5, {"INCONNU": 1.0}))
+    assert bad.user is None and any("non placé" in w for w in bad.warnings)

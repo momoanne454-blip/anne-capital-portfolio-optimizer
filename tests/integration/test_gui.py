@@ -39,5 +39,5 @@ def test_all_pages_render_with_real_snapshot(qtbot, tmp_path: Path) -> None:  # 
     assert "Mds FCFA" in dashboard.k_cap._value.text()  # type: ignore[attr-defined]
     assert dashboard.k_breadth._value.text() == "13 · 25 · 10"  # type: ignore[attr-defined]
     planned = [v for v in win.views if isinstance(v, PlannedView)]
-    assert len(planned) == 4 and all("Phase" in v.subtitle for v in planned)
+    assert len(planned) == 3 and all("Phase" in v.subtitle for v in planned)
     ctx.close()

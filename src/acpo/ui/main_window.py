@@ -18,6 +18,7 @@ from acpo.ui.views.analysis import AnalysisView
 from acpo.ui.views.base import View
 from acpo.ui.views.correlation import CorrelationView
 from acpo.ui.views.dashboard import DashboardView
+from acpo.ui.views.frontier import FrontierView
 from acpo.ui.views.market_data import MarketDataView
 from acpo.ui.views.montecarlo import MonteCarloView
 from acpo.ui.views.optimization import OptimizationView
@@ -27,9 +28,6 @@ from acpo.ui.views.settings_view import SettingsView
 from acpo.ui.views.universe import UniverseView
 
 PLANNED = {
-    "Frontière efficiente": ("Phase 7", "Frontière de Markowitz interactive : portefeuille de "
-                             "variance minimale, portefeuille de Sharpe maximal, composition au "
-                             "clic."),
     "Mes portefeuilles": ("Phase 9", "Création de portefeuilles, transactions, dividendes, "
                           "plus-values, performance TWR/TRI, rééquilibrage."),
     "Backtesting": ("Phase 8", "Stratégies testées sans biais d'anticipation ni de survivance, "
@@ -118,6 +116,8 @@ class MainWindow(QMainWindow):
                 view = CorrelationView(ctx)
             elif name == "Optimisation du portefeuille":
                 view = OptimizationView(ctx)
+            elif name == "Frontière efficiente":
+                view = FrontierView(ctx)
             elif name == "Gestion des risques":
                 view = RiskView(ctx)
             elif name == "Simulation Monte Carlo":

@@ -1,4 +1,4 @@
-# Méthodologie des calculs (Phases 4 à 6)
+# Méthodologie des calculs (Phases 4 à 7)
 
 Toutes les formules sont implémentées dans `src/acpo/quant/` et vérifiées par
 `tests/unit/test_quant.py` sur des valeurs calculées à la main ou par des
@@ -189,3 +189,27 @@ rendements simulés bornés à −99,9 %. Résultats : éventail des quantiles (
   normale sous-estime les pertes extrêmes ; la moyenne historique est très incertaine.
 * VaR et CVaR à 99 % sur moins de quelques centaines de périodes sont imprécises
   (avertissement affiché).
+
+
+# Frontière efficiente (Phase 7)
+
+* Borne gauche : portefeuille de variance minimale ; borne haute : rendement maximal
+  atteignable sous les contraintes (problème linéaire).
+* Grille de N rendements cibles R* (25 par défaut) ; pour chacun : min w'Σw s.c. μ'w ≥ R*
+  et les contraintes de l'utilisateur (poids, ventes à découvert, secteurs). Le dernier
+  point est placé à 10⁻⁶ de l'écart sous le maximum pour éviter un problème dégénéré.
+* Chaque point passe par le moteur d'optimisation : vérification des contraintes et
+  recoupement SciPy. Seuls les points « Optimal (vérifié) » forment la courbe ; les autres
+  sont affichés à part et exclus.
+* Rendement cible et volatilité maximale saisis par l'utilisateur sont ignorés pour tracer
+  la courbe (ils désignent un point, pas la forme).
+* Droite de marché des capitaux : Rf + (R_T − Rf)/σ_T × σ, tracée seulement si le
+  portefeuille de Sharpe maximal est vérifié et sans contrainte entière.
+* Portefeuilles placés avec les mêmes μ et Σ : le vôtre, l'équipondéré, la CVaR minimale.
+  L'écart de volatilité à la frontière (à rendement égal, interpolation linéaire entre points
+  efficients) mesure le risque évitable.
+* Validation : comparaison à la frontière analytique de Merton (1972),
+  σ²(R) = (A R² − 2B R + C)/(AC − B²), sur les points où aucune borne n'est active.
+
+Limite : la frontière repose sur des rendements moyens historiques très incertains ; de
+petites erreurs d'estimation déplacent fortement les portefeuilles de droite.

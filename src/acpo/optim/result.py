@@ -18,6 +18,7 @@ from acpo.optim.constraints import PortfolioConstraints
 
 TOL = 1e-6          # tolérance de vérification des contraintes
 ZERO = 1e-7         # en dessous : pondération considérée nulle
+HOLDING = 1e-5      # ligne affichée comme détenue (0,001 %) ; en deçà : résidu du solveur
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,7 +50,7 @@ class OptimizationResult:
     def holdings(self) -> pd.Series:
         if self.weights is None:
             return pd.Series(dtype=float)
-        w = self.weights[self.weights.abs() > ZERO]
+        w = self.weights[self.weights.abs() > HOLDING]
         return w.reindex(w.abs().sort_values(ascending=False).index)
 
 
