@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
 from acpo import OWNER, __version__
 from acpo.services.app_context import AppContext
 from acpo.ui.views.analysis import AnalysisView
+from acpo.ui.views.backtest import BacktestView
 from acpo.ui.views.base import View
 from acpo.ui.views.correlation import CorrelationView
 from acpo.ui.views.dashboard import DashboardView
@@ -30,8 +31,6 @@ from acpo.ui.views.universe import UniverseView
 PLANNED = {
     "Mes portefeuilles": ("Phase 9", "Création de portefeuilles, transactions, dividendes, "
                           "plus-values, performance TWR/TRI, rééquilibrage."),
-    "Backtesting": ("Phase 8", "Stratégies testées sans biais d'anticipation ni de survivance, "
-                    "avec coûts de transaction et comparaison aux indices BRVM."),
     "Rapports financiers": ("Phase 10", "Rapports PDF et Excel à la charte ANNE CAPITAL "
                             "ADVISORY."),
 }
@@ -122,6 +121,8 @@ class MainWindow(QMainWindow):
                 view = RiskView(ctx)
             elif name == "Simulation Monte Carlo":
                 view = MonteCarloView(ctx)
+            elif name == "Backtesting":
+                view = BacktestView(ctx)
             elif name == "Paramètres":
                 view = SettingsView(ctx)
             else:

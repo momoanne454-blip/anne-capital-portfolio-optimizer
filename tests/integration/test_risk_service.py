@@ -180,3 +180,31 @@ def test_frontier_service_and_view(qtbot, tmp_path: Path) -> None:  # type: igno
     assert ctx.last_weights and "Frontière" in ctx.last_weights_label
     bad = run_frontier(ctx.db, ctx.settings, FrontierRequest(req.base, 5, {"INCONNU": 1.0}))
     assert bad.user is None and any("non placé" in w for w in bad.warnings)
+
+
+def test_backtest_service_and_view(qtbot, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    from dataclasses import replace
+
+    from acpo.core.config import RiskFreeRate, TransactionCosts
+    from acpo.services.backtest_service import run_backtest_service
+    from acpo.ui.views.backtest import BacktestView
+
+    ctx = _ctx(tmp_path)
+    ctx.settings = replace(ctx.settings,
+                           risk_free=RiskFreeRate(0.04, date(2026, 12, 1), "Taux fictif"),
+                           costs=TransactionCosts(brokerage_rate=0.006, source="Barème fictif"))
+    v = BacktestView(ctx)
+    qtbot.addWidget(v)
+    v.refresh()
+    req = v.build_request()
+    out = run_backtest_service(ctx.db, ctx.settings, req)
+    names = [r.strategy.value for r in out.result.results]
+    assert len(names) == 4 and "Indice BRVM-C" in out.metrics.index
+    assert out.result.config.cost_rate == pytest.approx(0.006)
+    assert all(r.costs > 0 for r in out.result.results)
+    v.show_outcome(out)
+    assert v.table.rowCount() == 5 and v.pick.count() == 4
+    for b in v.checks.values():
+        b.setChecked(False)
+    with pytest.raises(ValueError, match="au moins une"):
+        v.build_request()

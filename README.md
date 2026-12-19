@@ -32,6 +32,10 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 |---|---|
 | ![Frontière](docs/captures/17_frontiere_efficiente_DEMO.png) | ![Transition](docs/captures/18_frontiere_composition_DEMO.png) |
 
+| Backtesting (DÉMO) |
+|---|
+| ![Backtesting](docs/captures/19_backtesting_DEMO.png) |
+
 Les captures marquées DÉMO utilisent le jeu de données fictif du mode démonstration
 (Paramètres → Mode de fonctionnement), faute d'historiques réels en ligne.
 
@@ -44,8 +48,8 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 | 5. Moteur d'optimisation (+ vue Optimisation) | Terminée |
 | 6. Gestion des risques (+ vues Risques et Monte Carlo) | Terminée |
 | 7. Frontière efficiente (+ vue interactive) | Terminée |
-| 8. Backtesting | À venir |
-| 9. Interface complète | En cours (10 vues sur 13) |
+| 8. Backtesting (+ vue) | Terminée |
+| 9. Interface complète | En cours (11 vues sur 13) |
 | 10 à 12. Rapports, validation, exécutable final | À venir (construction Windows automatisée) |
 
 Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).

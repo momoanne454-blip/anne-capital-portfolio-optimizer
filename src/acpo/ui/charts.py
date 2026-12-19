@@ -661,3 +661,62 @@ def draw_transition(canvas: ChartCanvas, weights: pd.DataFrame, vols: Sequence[f
     ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=min(w.shape[1], 8),
               loc="lower center", bbox_to_anchor=(0.5, 1.0))
     canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- backtesting
+
+def draw_equity(canvas: ChartCanvas, curves: dict[str, pd.Series],
+                benchmark: tuple[str, pd.Series] | None, test_start: pd.Timestamp) -> None:
+    """Valeur des stratégies (millions FCFA) sur la période de test, indice en pointillés."""
+    ax = canvas.new_axes()
+    for i, (name, v) in enumerate(curves.items()):
+        ax.plot(v.index, v.to_numpy() / 1e6, color=PALETTE[i % len(PALETTE)], linewidth=1.8,
+                label=name)
+    if benchmark is not None:
+        ax.plot(benchmark[1].index, benchmark[1].to_numpy() / 1e6, color=theme.TEXT,
+                linewidth=1.3, linestyle="--", label=benchmark[0])
+    ax.axvline(test_start, color=theme.MUTED, linewidth=0.8, linestyle=":")
+    ax.set_ylabel("Valeur (millions FCFA)", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: fr(y, 1))
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_drawdowns(canvas: ChartCanvas, curves: dict[str, pd.Series]) -> None:
+    ax = canvas.new_axes()
+    for i, (name, v) in enumerate(curves.items()):
+        dd = (v / v.cummax() - 1) * 100
+        ax.plot(dd.index, dd.to_numpy(), color=PALETTE[i % len(PALETTE)], linewidth=1.4,
+                label=name)
+    ax.axhline(0, color=theme.MUTED, linewidth=0.8)
+    ax.set_ylabel("Baisse depuis le plus haut", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: f"{fr(y, 0)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="lower left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_weights_history(canvas: ChartCanvas, weights: pd.DataFrame,
+                         end: pd.Timestamp | None = None) -> None:
+    """Pondérations cibles à chaque rééquilibrage (aires empilées, en escalier)."""
+    if weights.empty:
+        canvas.empty("Aucun rééquilibrage effectué.")
+        return
+    ax = canvas.new_axes()
+    w = weights.loc[:, weights.max() > 1e-4].clip(lower=0).sort_index()
+    if end is not None and end > w.index[-1]:      # dernière allocation tenue jusqu'à la fin
+        w = pd.concat([w, w.iloc[[-1]].set_axis([end])])
+    ax.stackplot(w.index, (w.T * 100).to_numpy(), labels=[str(c) for c in w.columns],
+                 colors=[PALETTE[i % len(PALETTE)] for i in range(w.shape[1])], alpha=0.9,
+                 step="post")
+    ax.set_ylim(0, 100)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: f"{fr(y, 0)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=min(w.shape[1], 8),
+              loc="lower center", bbox_to_anchor=(0.5, 1.0))
+    canvas.draw_idle()

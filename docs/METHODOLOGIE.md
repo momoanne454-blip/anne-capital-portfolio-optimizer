@@ -1,4 +1,4 @@
-# Méthodologie des calculs (Phases 4 à 7)
+# Méthodologie des calculs (Phases 4 à 8)
 
 Toutes les formules sont implémentées dans `src/acpo/quant/` et vérifiées par
 `tests/unit/test_quant.py` sur des valeurs calculées à la main ou par des
@@ -213,3 +213,32 @@ rendements simulés bornés à −99,9 %. Résultats : éventail des quantiles (
 
 Limite : la frontière repose sur des rendements moyens historiques très incertains ; de
 petites erreurs d'estimation déplacent fortement les portefeuilles de droite.
+
+
+# Backtesting (Phase 8)
+
+Stratégies : achat-conservation (équipondéré à la première date, jamais rééquilibré),
+équipondéré rééquilibré, variance minimale, Sharpe maximal, Markowitz à rendement cible,
+CVaR minimale. Les cours journaliers sont ramenés à la fréquence choisie (dernier cours de
+la période).
+
+| Exigence | Mise en œuvre |
+|---|---|
+| Séparation chronologique | Les `fenêtre` premières périodes servent d'entraînement ; le test commence ensuite |
+| Fenêtres | Glissante (longueur fixe) ou croissante (toutes les données passées) |
+| Biais d'anticipation | Décision à t avec les rendements de dates ≤ t ; appliquée au rendement t → t+1. Test automatique : modifier les cours après une date ne change aucune décision antérieure |
+| Biais de survivance | Univers à chaque date = titres cotés selon le référentiel (introduction, radiation) et présents sur la période ; un titre qui sort de la cote est vendu au dernier cours connu |
+| Titres non disponibles | Un titre sans cotation à t n'est ni acheté ni vendu : ligne figée, le reste est réalloué |
+| Données manquantes | Cours reporté seulement entre la première et la dernière cotation (rendement nul, rattrapage à la cotation suivante) ; jamais avant l'introduction ni après la sortie |
+| Coûts | Coût = taux global du barème × rotation Σ|w_cible − w_dérivé| × valeur ; achat initial compris |
+| Allocations | Appliquées seulement si l'optimiseur les vérifie optimales ; sinon pondérations conservées et événement journalisé |
+| Reproductibilité | Calcul déterministe (test automatique) |
+
+Indicateurs : rendement total, rendement annualisé géométrique (1 + R)^(N/T) − 1, volatilité,
+Sharpe, perte maximale, et face à l'indice (BRVM-C, BRVM-30 ou BRVM Prestige si leur
+historique est en base) : écart de suivi, ratio d'information, bêta. La trésorerie n'est pas
+rémunérée ; les dividendes ne sont inclus que si les cours importés sont ajustés.
+
+Limites : un historique BRVM court laisse peu de périodes de test ; les cours figés des
+titres peu liquides lissent la volatilité ; les coûts d'impact (écart achat-vente, profondeur
+du carnet) ne sont pas modélisés.
