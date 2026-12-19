@@ -4,7 +4,8 @@ python -m pip install --upgrade pip
 pip install ".[build,mip]"
 pyinstaller --noconfirm --clean --windowed --name ACPO `
   --collect-data acpo `
-  --collect-submodules cvxpy `
+  --collect-all cvxpy --collect-all plotly --collect-all reportlab `
+  --hidden-import sklearn --hidden-import statsmodels.api `
   --collect-all clarabel --collect-all osqp --collect-all scs --collect-all pyscipopt `
   --copy-metadata numpy --copy-metadata pandas --copy-metadata scipy --copy-metadata cvxpy `
   --copy-metadata scikit-learn --copy-metadata statsmodels --copy-metadata plotly `
