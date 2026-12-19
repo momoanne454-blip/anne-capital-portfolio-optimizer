@@ -2,14 +2,16 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
+from html import escape
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QDateEdit,
     QDoubleSpinBox,
     QFormLayout,
     QFrame,
+    QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
@@ -95,6 +97,20 @@ class SettingsView(View):
         self.btn_demo.clicked.connect(self.make_demo)
         self.body.addWidget(hrow(self.btn_mode, self.btn_demo))
 
+        self.body.addWidget(section("Validation de l'installation"))
+        self.body.addWidget(notice(
+            "L'autotest exécute toute la chaîne de calcul (solveurs, optimisations, frontière, "
+            "Monte Carlo, backtesting, rapports PDF/Excel, sauvegarde) sur des données de "
+            "démonstration, dans un dossier temporaire : vos données ne sont ni lues ni "
+            "modifiées."))
+        self.btn_selftest = QPushButton("Lancer l'autotest")
+        self.btn_selftest.clicked.connect(self.self_test)
+        self.selftest_out = QLabel()
+        self.selftest_out.setWordWrap(True)
+        self.selftest_out.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.body.addWidget(hrow(self.btn_selftest))
+        self.body.addWidget(self.selftest_out)
+
         save = QPushButton("Enregistrer les paramètres")
         save.setObjectName("primary")
         save.clicked.connect(self.save)
@@ -173,6 +189,25 @@ class SettingsView(View):
                                 f"Mode « {target.value} » enregistré. Fermez puis relancez ACPO "
                                 "pour l'appliquer.")
         self.refresh()
+
+    def self_test(self) -> None:
+        from acpo.services.self_test import SelfTestReport, run_self_test
+        from acpo.ui.workers import run_task
+
+        self.btn_selftest.setEnabled(False)
+        self.selftest_out.setText("Autotest en cours…")
+
+        def done(rep: SelfTestReport) -> None:
+            self.btn_selftest.setEnabled(True)
+            color = "#22C55E" if rep.ok else "#EF4444"
+            self.selftest_out.setText(
+                f"<pre style='color:{color}'>{escape(rep.format())}</pre>")
+
+        def failed(msg: str) -> None:
+            self.btn_selftest.setEnabled(True)
+            self.selftest_out.setText(f"Autotest interrompu : {escape(msg)}")
+
+        run_task(run_self_test, done, failed)
 
     def make_demo(self) -> None:
         try:

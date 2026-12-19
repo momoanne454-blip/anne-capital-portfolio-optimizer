@@ -39,3 +39,39 @@ def test_all_pages_render_with_real_snapshot(qtbot, tmp_path: Path) -> None:  # 
     assert dashboard.k_breadth._value.text() == "13 · 25 · 10"  # type: ignore[attr-defined]
     assert type(win.views[11]).__name__ == "ReportsView"
     ctx.close()
+
+
+def test_reports_view_generates_files_and_self_test_runs(qtbot, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    from dataclasses import replace
+
+    from acpo.core.config import SettingsStore
+    from acpo.core.enums import DataMode
+    from acpo.services.demo_data import generate_demo_data
+    from acpo.ui.main_window import MainWindow
+
+    paths = AppPaths(tmp_path / "home").ensure()
+    store = SettingsStore(paths.settings_file)
+    store.save(replace(store.load(), data_mode=DataMode.DEMO))
+    ctx = AppContext.create(paths)
+    ctx.today = date(2026, 12, 18)
+    generate_demo_data(ctx.db, end=ctx.today)
+    ctx.last_weights = {"DMBNK": 0.5, "DMTEL": 0.5}
+    ctx.last_weights_label = "Test"
+    win = MainWindow(ctx)
+    qtbot.addWidget(win)
+    rep = win.views[11]
+    win.nav.setCurrentRow(11)
+    rep.out_dir.setText(str(tmp_path / "out"))  # type: ignore[attr-defined]
+    rep.with_frontier.setChecked(False)  # type: ignore[attr-defined]
+    rep.generate(pdf=True, xlsx=True)  # type: ignore[attr-defined]
+    qtbot.waitUntil(lambda: rep.files.count() == 2, timeout=60_000)  # type: ignore[attr-defined]
+    names = sorted(p.name for p in (tmp_path / "out").iterdir())
+    assert len(names) == 2 and all(n.endswith(("_DEMO.pdf", "_DEMO.xlsx")) for n in names)
+    assert rep.last is not None and rep.k_vol._value.text() != "—"  # type: ignore[attr-defined]
+
+    settings_view = win.views[12]
+    settings_view.self_test()  # type: ignore[attr-defined]
+    qtbot.waitUntil(lambda: "contrôles réussis" in settings_view.selftest_out.text(),  # type: ignore[attr-defined]
+                    timeout=120_000)
+    assert "9/9" in settings_view.selftest_out.text()  # type: ignore[attr-defined]
+    ctx.close()

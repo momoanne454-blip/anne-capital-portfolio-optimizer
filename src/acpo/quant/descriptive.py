@@ -59,6 +59,8 @@ def drawdown(simple_returns: pd.Series) -> Drawdown:
         return Drawdown(0.0, None, None, None, dd_series)
     i_peak = int(np.argmax(v[: i_trough + 1]))
     later = np.nonzero(v[i_trough:] >= v[i_peak])[0]
+    if not isinstance(w.index, pd.DatetimeIndex):   # série sans dates : niveau seul
+        return Drawdown(mdd, None, None, None, dd_series)
     dates = [w.index[0] - pd.Timedelta(days=1), *w.index]
     recovery = pd.Timestamp(dates[i_trough + int(later[0])]) if later.size else None
     return Drawdown(mdd, pd.Timestamp(dates[i_peak]), pd.Timestamp(dates[i_trough]), recovery,

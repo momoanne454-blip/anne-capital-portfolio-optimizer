@@ -33,10 +33,28 @@ class Task(QRunnable):
             self.signals.finished.emit(result)
 
 
+# Tâches en cours : la référence Python est conservée jusqu'à la livraison du résultat.
+# Sans elle, l'objet Task (et ses signaux) peut être détruit par le ramasse-miettes avant
+# que le signal, mis en file d'attente pour le thread de l'interface, ne soit traité :
+# le résultat serait alors perdu sans erreur.
+_RUNNING: set[Task] = set()
+
+
 def run_task(fn: Callable[[], Any], on_done: Callable[[Any], None],
              on_error: Callable[[str], None]) -> Task:
     task = Task(fn)
-    task.signals.finished.connect(on_done)
-    task.signals.failed.connect(on_error)
+    task.setAutoDelete(False)
+    _RUNNING.add(task)
+
+    def done(result: object) -> None:
+        _RUNNING.discard(task)
+        on_done(result)
+
+    def failed(msg: str) -> None:
+        _RUNNING.discard(task)
+        on_error(msg)
+
+    task.signals.finished.connect(done)
+    task.signals.failed.connect(failed)
     QThreadPool.globalInstance().start(task)
     return task

@@ -53,7 +53,8 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 | 8. Backtesting (+ vue) | Terminée |
 | 9. Interface complète (+ Mes portefeuilles) | Terminée (13 vues sur 13) |
 | 10. Rapports PDF et Excel (+ vue Rapports financiers) | Terminée |
-| 11 et 12. Validation, exécutable final | À venir (construction Windows automatisée) |
+| 11. Tests, corrections et validation (+ autotest intégré) | Terminée — voir [`docs/VALIDATION.md`](docs/VALIDATION.md) |
+| 12. Exécutable Windows final | À venir (construction Windows automatisée) |
 
 Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).
 

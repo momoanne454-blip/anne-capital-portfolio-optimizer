@@ -18,4 +18,10 @@ $report = Join-Path $PWD "dist/diagnostic.txt"
 $p = Start-Process -FilePath "dist/ACPO/ACPO.exe" -ArgumentList "--check-env", "--report", "`"$report`"" -Wait -PassThru
 if (Test-Path $report) { Get-Content $report -Encoding UTF8 } else { Write-Host "Aucun rapport produit." }
 if ($p.ExitCode -ne 0) { throw "Le diagnostic de l'exécutable a échoué (code $($p.ExitCode))." }
+# Autotest complet dans l'exécutable : solveurs, optimisation, frontière, Monte Carlo,
+# backtesting, rapports PDF/Excel et sauvegarde (données de démonstration, dossier temporaire).
+$selftest = Join-Path $PWD "dist/autotest.txt"
+$p = Start-Process -FilePath "dist/ACPO/ACPO.exe" -ArgumentList "--self-test", "--report", "`"$selftest`"" -Wait -PassThru
+if (Test-Path $selftest) { Get-Content $selftest -Encoding UTF8 } else { Write-Host "Aucun rapport d'autotest." }
+if ($p.ExitCode -ne 0) { throw "L'autotest de l'exécutable a échoué (code $($p.ExitCode))." }
 Write-Host "Exécutable prêt : dist/ACPO/ACPO.exe"
