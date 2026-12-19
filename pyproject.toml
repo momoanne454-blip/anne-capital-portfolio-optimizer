@@ -22,6 +22,7 @@ dependencies = [
     "openpyxl>=3.1",
     "reportlab>=4.1",
     "PySide6>=6.7",
+    "lxml>=5.0",
 ]
 
 [project.optional-dependencies]
@@ -71,5 +72,5 @@ packages = ["acpo"]
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-module = ["cvxpy.*", "scipy.*", "sklearn.*", "statsmodels.*", "plotly.*", "reportlab.*", "openpyxl.*", "matplotlib.*"]
+module = ["lxml.*", "cvxpy.*", "scipy.*", "sklearn.*", "statsmodels.*", "plotly.*", "reportlab.*", "openpyxl.*", "matplotlib.*"]
 ignore_missing_imports = true

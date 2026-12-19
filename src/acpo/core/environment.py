@@ -12,7 +12,7 @@ REQUIRED = {
     "numpy": "numpy", "pandas": "pandas", "scipy": "scipy", "cvxpy": "cvxpy",
     "sklearn": "scikit-learn", "statsmodels": "statsmodels", "plotly": "plotly",
     "matplotlib": "matplotlib", "openpyxl": "openpyxl", "reportlab": "reportlab",
-    "PySide6": "PySide6",
+    "PySide6": "PySide6", "lxml": "lxml",
 }
 # Solveurs CVXPY utiles : continus (QP/SOCP/LP) et en nombres entiers (cardinalité).
 CONTINUOUS_SOLVERS = ("CLARABEL", "OSQP", "ECOS", "SCS")
