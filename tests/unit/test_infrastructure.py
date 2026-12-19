@@ -35,7 +35,10 @@ def test_environment_report_ok() -> None:
     assert "Environnement OK" in rep.format()
 
 
-def test_cli(capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
     assert main(["--check-env"]) == 0
     assert "Solveurs CVXPY" in capsys.readouterr().out
-    assert main([]) == 2
+    import acpo.ui.app
+
+    monkeypatch.setattr(acpo.ui.app, "run", lambda: 0)   # sans argument : interface graphique
+    assert main([]) == 0

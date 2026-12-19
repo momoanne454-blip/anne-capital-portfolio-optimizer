@@ -6,6 +6,14 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 - Architecture et plan d'exécution : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - Langue : français · Devise : FCFA (XOF) · Cible : Windows 10/11
 
+## Aperçu (version de développement)
+
+| Tableau de bord | Univers BRVM |
+|---|---|
+| ![Tableau de bord](docs/captures/01_tableau_de_bord.png) | ![Univers BRVM](docs/captures/02_univers_brvm.png) |
+
+Exécutable Windows : voir [`packaging/LISEZMOI.md`](packaging/LISEZMOI.md).
+
 ## Installation (développement)
 
 ```bash

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import sys
 from collections.abc import Sequence
 
 from acpo import APP_NAME, OWNER, __version__
@@ -25,9 +24,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = check_environment()
         print(report.format())
         return 0 if report.ok else 1
-    print("L'interface graphique n'est pas encore livrée (Phase 9). "
-          "Utilisez --check-env pour diagnostiquer l'environnement.", file=sys.stderr)
-    return 2
+    from acpo.ui.app import run
+
+    return run()
 
 
 if __name__ == "__main__":
