@@ -440,3 +440,128 @@ def draw_comparison(canvas: ChartCanvas, table: pd.DataFrame) -> None:
     ax.grid(axis="y", color=theme.LINE, linewidth=0.6, alpha=0.6)
     ax.set_axisbelow(True)
     canvas.draw_idle()
+
+
+# --------------------------------------------------------------------------- risques
+
+def draw_risk_contrib(canvas: ChartCanvas, table: pd.DataFrame) -> None:
+    """Poids (%) et part du risque total (%) par titre, barres horizontales appariées."""
+    if table.empty:
+        canvas.empty("Aucun portefeuille.")
+        return
+    ax = canvas.new_axes()
+    t = table.sort_values("part_risque")
+    y = np.arange(len(t))
+    h = 0.38
+    ax.barh(y + h / 2, t["poids"].to_numpy() * 100, h, color=theme.BLUE, label="Poids")
+    ax.barh(y - h / 2, t["part_risque"].to_numpy() * 100, h, color="#F97316",
+            label="Part du risque (volatilité)")
+    ax.set_yticks(y, [str(i) for i in t.index], fontsize=8.5, color=theme.TEXT)
+    ax.tick_params(axis="y", length=0)
+    ax.tick_params(axis="x", labelsize=7.5)
+    ax.axvline(0, color=theme.LINE, linewidth=0.8)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, ncols=2, loc="lower center",
+              bbox_to_anchor=(0.5, 1.0))
+    ax.grid(axis="x", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_stress(canvas: ChartCanvas, items: Sequence[tuple[str, float]]) -> None:
+    """Rendement du portefeuille par scénario (barres horizontales)."""
+    if not items:
+        canvas.empty("Aucun scénario.")
+        return
+    ax = canvas.new_axes()
+    labels = [n if len(n) <= 46 else n[:44] + "…" for n, _ in items][::-1]
+    vals = np.array([v for _, v in items][::-1]) * 100
+    colors = [theme.RED if v < 0 else theme.GREEN for v in vals]
+    bars = ax.barh(labels, vals, color=colors, height=0.6)
+    span = float(np.abs(vals).max()) or 1.0
+    ax.set_xlim(min(0.0, float(vals.min())) * 1.3 - span * 0.05,
+                max(0.0, float(vals.max())) * 1.3 + span * 0.05)
+    for b, v in zip(bars, vals, strict=True):
+        x = b.get_width()
+        ax.text(x + (span * 0.02 if v >= 0 else -span * 0.02), b.get_y() + b.get_height() / 2,
+                f"{fr(float(v), 1, sign=True)} %", va="center",
+                ha="left" if v >= 0 else "right", fontsize=8, color=theme.TEXT,
+                fontweight="bold")
+    ax.axvline(0, color=theme.MUTED, linewidth=0.8)
+    ax.tick_params(axis="y", labelsize=8, colors=theme.TEXT, length=0)
+    ax.tick_params(axis="x", labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.grid(axis="x", color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_corr_sensitivity(canvas: ChartCanvas, table: pd.DataFrame) -> None:
+    """Volatilité et VaR 95 % du portefeuille selon la corrélation moyenne simulée."""
+    if table.empty:
+        canvas.empty("Analyse indisponible.")
+        return
+    ax = canvas.new_axes()
+    x = table["correlation_moyenne"].to_numpy()
+    ax.plot(x, table["volatilite"].to_numpy() * 100, color=theme.BLUE, linewidth=2,
+            marker="o", markersize=4, label="Volatilité annuelle")
+    ax.plot(x, table["var95"].to_numpy() * 100, color="#F97316", linewidth=2, marker="s",
+            markersize=4, label="VaR 95 % (paramétrique, une période)")
+    ax.scatter([x[0]], [table["volatilite"].to_numpy()[0] * 100], s=70, color=theme.GREEN,
+               zorder=5, label="Corrélations historiques")
+    ax.set_xlabel("Corrélation moyenne entre titres", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.xaxis.set_major_formatter(lambda v, _p: fr(v, 2))
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_fan(canvas: ChartCanvas, fan: pd.DataFrame, capital: float, unit: str) -> None:
+    """Éventail des valeurs simulées (quantiles 5-95 % et 25-75 %, médiane)."""
+    ax = canvas.new_axes()
+    x = fan.index.to_numpy()
+    v = fan * capital / 1e6
+    ax.fill_between(x, v["p5"], v["p95"], color=theme.BLUE, alpha=0.18,
+                    label="90 % des trajectoires (5 %–95 %)")
+    ax.fill_between(x, v["p25"], v["p75"], color=theme.BLUE, alpha=0.38,
+                    label="50 % des trajectoires (25 %–75 %)")
+    ax.plot(x, v["p50"], color=theme.GREEN, linewidth=2, label="Médiane")
+    ax.axhline(capital / 1e6, color=theme.MUTED, linewidth=0.9, linestyle="--",
+               label="Capital initial")
+    ax.set_xlabel(f"Périodes ({unit})", fontsize=8)
+    ax.set_ylabel("Valeur (millions FCFA)", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.yaxis.set_major_formatter(lambda y, _p: fr(y, 1))
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper left")
+    ax.grid(color=theme.LINE, linewidth=0.6, alpha=0.6)
+    ax.set_axisbelow(True)
+    canvas.draw_idle()
+
+
+def draw_terminal_hist(canvas: ChartCanvas, terminal: np.ndarray, var95: float,
+                       cvar95: float) -> None:
+    """Distribution du rendement cumulé à l'horizon, avec VaR et CVaR 95 %."""
+    ax = canvas.new_axes()
+    t = terminal * 100
+    lo, hi = np.percentile(t, [0.5, 99.5])
+    bins = np.linspace(lo, hi, 60)
+    n, edges, patches = ax.hist(t[(t >= lo) & (t <= hi)], bins=bins, color=theme.BLUE,
+                                alpha=0.85)
+    for p, left in zip(patches, edges[:-1], strict=True):
+        if left < -var95 * 100:
+            p.set_facecolor(theme.RED)
+    ax.axvline(-var95 * 100, color="#F97316", linewidth=1.6,
+               label=f"Seuil des 5 % pires (VaR 95 %) : {fr(-var95 * 100, 1, sign=True)} %")
+    ax.axvline(-cvar95 * 100, color=theme.RED, linewidth=1.6, linestyle="--",
+               label=f"Moyenne des 5 % pires (CVaR 95 %) : {fr(-cvar95 * 100, 1, sign=True)} %")
+    ax.axvline(0, color=theme.MUTED, linewidth=0.8)
+    ax.set_xlabel("Rendement cumulé à l'horizon", fontsize=8)
+    ax.tick_params(labelsize=7.5)
+    ax.xaxis.set_major_formatter(lambda v, _p: f"{fr(v, 0)} %")
+    ax.set_yticks([])
+    ax.legend(fontsize=7.5, frameon=False, labelcolor=theme.TEXT, loc="upper right")
+    _ = n
+    canvas.draw_idle()

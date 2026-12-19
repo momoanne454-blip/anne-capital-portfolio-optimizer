@@ -28,8 +28,6 @@ from acpo.core.config import Settings
 from acpo.core.enums import Frequency
 from acpo.core.errors import ACPOError
 from acpo.core.models import Security
-from acpo.data.calendar import market_calendar
-from acpo.data.liquidity import liquidity_metrics
 from acpo.optim.allocation import DiscreteAllocation, discrete_allocation
 from acpo.optim.black_litterman import BLParameters, BLPosterior, posterior
 from acpo.optim.constraints import PortfolioConstraints
@@ -39,6 +37,7 @@ from acpo.persistence.db import Database
 from acpo.persistence.repositories import PriceRepository, SecurityRepository
 from acpo.quant.covariance import CovarianceMethod
 from acpo.services.analytics_service import AnalysisRequest, run_analysis
+from acpo.services.liquidity_service import liquidity_table, lookup
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,14 +86,7 @@ class OptimizationReport:
     allocation_error: str | None
 
 
-def _num(df: pd.DataFrame, row: str, col: str) -> float | None:
-    if row not in df.index or col not in df.columns:
-        return None
-    v = pd.to_numeric(df[col], errors="coerce").loc[row]
-    return None if pd.isna(v) else float(v)
-
-
-def _sector_label(sec: Security | None) -> str:
+def sector_label(sec: Security | None) -> str:
     return sec.sector.label if sec is not None and sec.sector is not None else "Non classé"
 
 
@@ -131,21 +123,15 @@ def prepare(db: Database, settings: Settings, req: OptimizationRequest) -> Prepa
     warnings = list(out.warnings) + list(est.warnings)
     syms = [str(s) for s in est.annual.index]
     # --- liquidité
-    prices = PriceRepository(db)
-    close = prices.frame(syms)
+    close = PriceRepository(db).frame(syms)
     caps: dict[str, float] = {}
     cap_reasons: dict[str, str] = {}
     liq = req.liquidity
     if liq.caps_enabled or liq.min_trading_ratio is not None:
-        vol = prices.frame(syms, "volume")
-        val = prices.frame(syms, "value_traded")
-        val = val.where(val.notna(), close * vol)
-        start = est.start
-        cal = market_calendar(close.loc[start:])
-        lm = liquidity_metrics(close.loc[start:], vol.loc[start:], val.loc[start:], cal)
+        lm = liquidity_table(db, syms, est.start)
         if liq.min_trading_ratio is not None:
             for s in list(syms):
-                ratio = _num(lm, s, "taux_echange")
+                ratio = lookup(lm, s, "taux_echange")
                 if ratio is None:
                     warnings.append(f"{s} : volumes indisponibles, filtre de liquidité non "
                                     "appliqué.")
@@ -156,7 +142,7 @@ def prepare(db: Database, settings: Settings, req: OptimizationRequest) -> Prepa
         if liq.caps_enabled:
             assert liq.participation_rate is not None and liq.liquidation_days is not None
             for s in syms:
-                adv = _num(lm, s, "valeur_moyenne")
+                adv = lookup(lm, s, "valeur_moyenne")
                 if adv is None:
                     warnings.append(f"{s} : valeur échangée indisponible, aucun plafond de "
                                     "liquidité.")
@@ -172,7 +158,7 @@ def prepare(db: Database, settings: Settings, req: OptimizationRequest) -> Prepa
     cov = est.annual.loc[syms, syms]
     scen = out.result.returns[syms].dropna()
     secs = {x.symbol: x for x in SecurityRepository(db).find(include_rejected=True)}
-    sector_labels = {s: _sector_label(secs.get(s)) for s in syms}
+    sector_labels = {s: sector_label(secs.get(s)) for s in syms}
     names = {s: secs[s].name if s in secs else s for s in syms}
     rf = out.result.rf_annual
     ann = out.result.annualization.method

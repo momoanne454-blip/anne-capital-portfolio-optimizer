@@ -21,6 +21,9 @@ class AppContext:
     settings: Settings
     db: Database
     today: date = field(default_factory=date.today)
+    # Dernière allocation calculée (optimisation), reprise par les vues de risque.
+    last_weights: dict[str, float] | None = None
+    last_weights_label: str = ""
 
     @property
     def is_demo(self) -> bool:
@@ -33,7 +36,7 @@ class AppContext:
     def open_worker_db(self) -> Database:
         """Nouvelle connexion pour un thread de travail (SQLite n'est pas partageable)."""
         assert self.db.path is not None
-        return Database.open(self.db.path, self.settings.data_mode, create=False)
+        return Database.open(self.db.path, self.db.mode, create=False)
 
     def save_settings(self, settings: Settings) -> None:
         self.store.save(settings)

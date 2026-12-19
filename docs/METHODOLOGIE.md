@@ -1,4 +1,4 @@
-# Méthodologie des calculs (Phases 4 et 5)
+# Méthodologie des calculs (Phases 4 à 6)
 
 Toutes les formules sont implémentées dans `src/acpo/quant/` et vérifiées par
 `tests/unit/test_quant.py` sur des valeurs calculées à la main ou par des
@@ -121,3 +121,71 @@ restantes affichées.
 - La CVaR historique ne contient que les crises observées dans l'historique.
 - Black-Litterman dépend de τ, δ, des capitalisations et des vues : chaque paramètre doit être
   justifié dans l'application.
+
+
+# Gestion des risques (Phase 6)
+
+Le portefeuille analysé est un jeu de pondérations (somme = 100 %, contrôlée à 10⁻⁴ près),
+saisi à la main ou repris de la dernière optimisation. Les rendements sont ceux de
+l'Analyse quantitative (mêmes règles de trous, de statut et de fréquence).
+
+## Hypothèse commune
+
+Pondérations constantes : le portefeuille est supposé rééquilibré à chaque période. Les
+rendements du portefeuille sont calculés sur les dates où tous les titres ont un rendement.
+
+## VaR et CVaR (pertes positives, une période)
+
+| Méthode | Formule |
+|---|---|
+| Historique | VaR = quantile empirique (interpolation linéaire) de −r ; CVaR = moyenne exacte des k = (1 − α)·T pires pertes (Acerbi-Tasche, fraction de la dernière incluse) |
+| Normale | VaR = −(μ + σ·z), CVaR = −μ + σ·φ(z)/(1 − α), z = Φ⁻¹(1 − α) |
+| Cornish-Fisher | z ajusté par l'asymétrie S et la kurtosis excédentaire K : z + (z² − 1)S/6 + (z³ − 3z)K/24 − (2z³ − 5z)S²/36 |
+
+Sur h périodes, seules les méthodes paramétriques sont fournies (μ·h, σ·√h : rendements
+supposés indépendants et identiquement distribués). Une VaR négative signifie que le seuil
+défavorable reste un gain : l'interface affiche alors « Aucune perte ».
+
+## Contributions et concentration
+
+* Contribution marginale : (Σw)_i / σ ; contribution d'Euler : w_i·(Σw)_i / σ ; la somme
+  des contributions vaut exactement σ (vérifié par les tests).
+* Contribution à la CVaR historique : −w_i × rendement moyen du titre sur les k pires
+  périodes du portefeuille ; la somme vaut la CVaR.
+* HHI = Σw_i², nombre effectif de titres = 1/HHI ; idem par secteur.
+
+## Liquidité (spécifique BRVM)
+
+Jours de liquidation = montant détenu ÷ (taux de participation × valeur moyenne échangée par
+séance). Un titre est « peu liquide » si ce délai dépasse le seuil choisi, ou si la part des
+séances avec échanges est inférieure au minimum. Sans valeur échangée, le délai est
+« n.d. » et un avertissement est affiché. Tous les paramètres sont saisis par l'analyste.
+
+## Stress tests
+
+| Scénario | Nature |
+|---|---|
+| Baisse uniforme | Hypothétique : même variation pour tous les titres |
+| Choc sectoriel | Hypothétique : un secteur, aucune contagion |
+| Krach de l'indice | Hypothétique : variation = bêta × choc de l'indice (bêta inconnu supposé égal à 1, signalé) |
+| Pire période historique | Observé : pire rendement cumulé sur 1, 4 et 13 périodes consécutives |
+| Sensibilité aux corrélations | ρ(λ) = (1 − λ)·ρ + λ pour λ = 0 ; 0,25 ; … ; 1, volatilités inchangées |
+
+Les chocs hypothétiques sont des choix de l'analyste, pas des prévisions.
+
+## Simulation Monte Carlo
+
+Modèles : normal multivarié, Student multivarié (ν = 4 + 6/K borné à [3, 100], covariance
+identique à l'historique), bootstrap des dates historiques, bootstrap par blocs. Graine fixée
+dans Paramètres : même graine, mêmes résultats. Pondérations rééquilibrées à chaque période ;
+rendements simulés bornés à −99,9 %. Résultats : éventail des quantiles (5, 25, 50, 75,
+95 %), distribution à l'horizon, VaR et CVaR à 95 et 99 %, probabilité de perte.
+
+## Limites
+
+* Les estimations reposent sur un historique court et peu liquide : les cours figés
+  sous-estiment la volatilité et les corrélations.
+* Les bootstraps ne produisent aucun scénario plus grave que le pire observé ; la loi
+  normale sous-estime les pertes extrêmes ; la moyenne historique est très incertaine.
+* VaR et CVaR à 99 % sur moins de quelques centaines de périodes sont imprécises
+  (avertissement affiché).

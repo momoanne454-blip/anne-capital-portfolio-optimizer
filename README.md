@@ -20,6 +20,14 @@ pour la **BRVM** (UEMOA). Propriété de **ANNE CAPITAL ADVISORY**.
 |---|---|
 | ![Optimisation](docs/captures/10_optimisation_resultat_DEMO.png) | ![Comparaison](docs/captures/12_comparaison_methodes_DEMO.png) |
 
+| Gestion des risques (DÉMO) | Contributions au risque (DÉMO) |
+|---|---|
+| ![Risques](docs/captures/13_gestion_risques_DEMO.png) | ![Contributions](docs/captures/14_contributions_risque_DEMO.png) |
+
+| Liquidité et stress tests (DÉMO) | Simulation Monte Carlo (DÉMO) |
+|---|---|
+| ![Stress](docs/captures/15_liquidite_stress_DEMO.png) | ![Monte Carlo](docs/captures/16_monte_carlo_DEMO.png) |
+
 Les captures marquées DÉMO utilisent le jeu de données fictif du mode démonstration
 (Paramètres → Mode de fonctionnement), faute d'historiques réels en ligne.
 
@@ -30,8 +38,9 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 | 1. Architecture · 2. Base et référentiel · 3. Import et nettoyage | Terminées |
 | 4. Calculs statistiques et financiers (+ vues Analyse et Corrélation) | Terminée |
 | 5. Moteur d'optimisation (+ vue Optimisation) | Terminée |
-| 6 à 8. Risques, frontière, backtesting | À venir |
-| 9. Interface complète | En cours (7 vues sur 13) |
+| 6. Gestion des risques (+ vues Risques et Monte Carlo) | Terminée |
+| 7 et 8. Frontière efficiente, backtesting | À venir |
+| 9. Interface complète | En cours (9 vues sur 13) |
 | 10 à 12. Rapports, validation, exécutable final | À venir (construction Windows automatisée) |
 
 Méthodologie des calculs : [`docs/METHODOLOGIE.md`](docs/METHODOLOGIE.md).

@@ -138,3 +138,18 @@ def test_demo_data_only_in_demo_database(tmp_path: Path, db: Database) -> None:
     assert daily.result.annualization.periods_per_year > 200
     assert out.covariance is not None and out.covariance.well_conditioned
     demo.close()
+
+
+def test_worker_db_uses_open_database_mode(tmp_path: Path) -> None:
+    """Changement de mode en attente de redémarrage : les calculs restent sur la base ouverte."""
+    from dataclasses import replace as dc_replace
+
+    from acpo.core.enums import DataMode
+    from acpo.core.paths import AppPaths
+    from acpo.services.app_context import AppContext
+
+    ctx = AppContext.create(AppPaths(tmp_path / "home"))
+    ctx.save_settings(dc_replace(ctx.settings, data_mode=DataMode.DEMO))
+    with ctx.open_worker_db() as wdb:
+        assert wdb.mode is DataMode.PRODUCTION
+    ctx.close()

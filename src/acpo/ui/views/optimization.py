@@ -471,6 +471,9 @@ class OptimizationView(BaseView):
             self.alloc.fill([])
         else:
             h = res.holdings
+            self.ctx.last_weights = {str(k): float(v) for k, v in h.items()}
+            self.ctx.last_weights_label = (f"{res.method} — {res.status.label}, "
+                                           f"{len(h)} titres")
             charts.draw_allocation(self.alloc_chart, h)
             sec = h.groupby(lambda s: prob.sector_labels.get(str(s), "Non classé")).sum()
             charts.draw_donut(self.sector_chart, sec, str(len(sec)), "secteurs")
