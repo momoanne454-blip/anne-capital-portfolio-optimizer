@@ -1,7 +1,9 @@
 # Présentation d'ACPO
 
 - **Diaporama** : créé sur Claude (13 diapositives, notes de l'orateur incluses), exportable en PowerPoint ou PDF.
-- **Vidéo** : `video/`, projet [Remotion](https://www.remotion.dev) (1920×1080, 30 i/s, 63 s, avec musique).
+- **Vidéos** : `video/`, projet [Remotion](https://www.remotion.dev), 63 s avec musique :
+  - `ACPO` : horizontale 1920×1080 ;
+  - `ACPO-Vertical` : verticale 1080×1920 pour TikTok, Reels et Shorts (zones des boutons et de la légende laissées libres).
 
 ## Regénérer la vidéo
 
@@ -10,6 +12,7 @@ cd presentation/video
 npm install
 npx remotion studio            # aperçu et modifications
 npx remotion render src/index.ts ACPO out/ACPO_presentation.mp4 --codec=h264 --crf=18
+npx remotion render src/index.ts ACPO-Vertical out/ACPO_TikTok.mp4 --codec=h264 --crf=18
 ```
 
 Pour utiliser un Chromium déjà installé : variable d'environnement `REMOTION_CHROME`.

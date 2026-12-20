@@ -7,17 +7,17 @@ import {fade} from '@remotion/transitions/fade';
 import {slide} from '@remotion/transitions/slide';
 import {C, HEAD, BODY} from './theme';
 
-const T = 15; // durée d'une transition (images)
+export const T = 15; // durée d'une transition (images)
 
 /* ---------- Outils ---------- */
-const useRise = (delay: number, dist = 40) => {
+export const useRise = (delay: number, dist = 40) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const s = spring({frame: f - delay, fps, config: {damping: 200}});
   return {opacity: s, transform: `translateY(${(1 - s) * dist}px)`};
 };
 
-const Backdrop: React.FC<{tint?: string}> = ({tint = C.blue}) => {
+export const Backdrop: React.FC<{tint?: string}> = ({tint = C.blue}) => {
   const f = useCurrentFrame();
   const x = interpolate(f, [0, 300], [0, 60]);
   return (
@@ -34,13 +34,13 @@ const Backdrop: React.FC<{tint?: string}> = ({tint = C.blue}) => {
   );
 };
 
-const Eyebrow: React.FC<{children: React.ReactNode; delay?: number; color?: string}> = ({children, delay = 0, color = C.green}) => (
+export const Eyebrow: React.FC<{children: React.ReactNode; delay?: number; color?: string}> = ({children, delay = 0, color = C.green}) => (
   <div style={{...useRise(delay, 20), fontFamily: BODY, fontWeight: 600, fontSize: 26, letterSpacing: '0.16em',
     textTransform: 'uppercase', color}}>{children}</div>
 );
 
 /* Courbe boursière qui se dessine */
-const StockLine: React.FC<{w: number; h: number; delay?: number; color?: string; seed?: number}> = ({w, h, delay = 0, color = C.green, seed = 1}) => {
+export const StockLine: React.FC<{w: number; h: number; delay?: number; color?: string; seed?: number}> = ({w, h, delay = 0, color = C.green, seed = 1}) => {
   const f = useCurrentFrame();
   const pts: [number, number][] = [];
   let y = h * 0.75;
@@ -144,10 +144,10 @@ const Problem: React.FC = () => {
   );
 };
 
-type Feat = {n: string; eyebrow: string; title: string; lines: string[]; img: string; origin: string;
+export type Feat = {n: string; eyebrow: string; title: string; lines: string[]; img: string; origin: string;
   real?: boolean; extra?: string};
 
-const Window: React.FC<{img: string; origin: string; w: number; h: number}> = ({img, origin, w, h}) => {
+export const Window: React.FC<{img: string; origin: string; w: number; h: number}> = ({img, origin, w, h}) => {
   const f = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
   const s = spring({frame: f - 5, fps, config: {damping: 200}});
@@ -205,7 +205,7 @@ const Feature: React.FC<Feat> = ({n, eyebrow, title, lines, img, origin, real, e
   );
 };
 
-const Counter: React.FC<{to: number; delay: number; label: string}> = ({to, delay, label}) => {
+export const Counter: React.FC<{to: number; delay: number; label: string}> = ({to, delay, label}) => {
   const f = useCurrentFrame();
   const v = Math.round(interpolate(f - delay, [0, 45], [0, to], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.out(Easing.cubic)}));
   const r = useRise(delay, 40);
@@ -256,7 +256,7 @@ const Outro: React.FC = () => {
 };
 
 /* ---------- Montage ---------- */
-const FEATS: Feat[] = [
+export const FEATS: Feat[] = [
   {n: '01', eyebrow: 'Tableau de bord', title: 'Toute la séance BRVM en un coup d’œil', img: 'c01.jpg', origin: '30% 40%', real: true,
     lines: ['Indices, carte du marché, hausses et baisses', 'Chaque chiffre sourcé et daté']},
   {n: '02', eyebrow: 'Analyse quantitative', title: 'Connaître chaque action', img: 'c08.jpg', origin: '45% 60%',
