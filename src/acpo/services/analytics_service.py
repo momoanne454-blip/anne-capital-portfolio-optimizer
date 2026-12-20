@@ -91,6 +91,15 @@ def run_analysis(db: Database, settings: Settings, req: AnalysisRequest) -> Anal
                             benchmark_name=req.benchmark if bench is not None else None,
                             min_obs=q.min_observations, max_missing_ratio=q.max_missing_ratio)
     kept = list(result.metrics)
+    if not kept:
+        n_dates = len(prices.index)
+        raise ACPOError(
+            f"Historique trop court : {n_dates} séance(s) de cours en base, alors que l'analyse "
+            f"demande au moins {q.min_observations} rendements par titre "
+            f"(fréquence {req.frequency.label.lower()}).\n\n"
+            "La synchronisation avec brvm.org ne récupère que la dernière séance publiée. "
+            "Importez des historiques de cours (Excel ou CSV) dans « Données de marché », "
+            "ou essayez le mode démonstration (Paramètres) pour voir l'analyse en action.")
     cov: CovarianceEstimate | None = None
     cov_err: str | None = None
     try:

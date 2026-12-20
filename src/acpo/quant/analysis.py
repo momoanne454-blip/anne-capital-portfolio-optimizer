@@ -104,7 +104,13 @@ def analyze_assets(prices: pd.DataFrame, frequency: Frequency = Frequency.WEEKLY
         if first is None:
             excluded[sym] = "Aucun cours disponible."
             continue
-        window = r.loc[first:].iloc[1:] if r.loc[first:].isna().iloc[0] else r.loc[first:]
+        tail = r.loc[first:]
+        # Le rendement de la première date cotée n'existe pas (pas de cours précédent).
+        window = tail.iloc[1:] if not tail.empty and pd.isna(tail.iloc[0]) else tail
+        if window.empty:
+            excluded[sym] = ("Une seule période de cotation disponible : aucun rendement "
+                             "ne peut être calculé.")
+            continue
         rr = window.dropna()
         n = len(rr)
         if n < min_obs:

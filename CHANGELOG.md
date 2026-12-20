@@ -1,7 +1,17 @@
-# ACPO 1.0.1
+# ACPO 1.0.2
 
 ANNE CAPITAL PORTFOLIO OPTIMIZER, logiciel de gestion quantitative de portefeuilles pour la
 BRVM, propriété d'ANNE CAPITAL ADVISORY.
+
+## Nouveautés de la 1.0.2 : correctif
+
+- Analyse quantitative et matrice de corrélation : l'erreur « single positional indexer is
+  out-of-bounds » survenait quand un titre n'avait qu'une seule séance de cours (cas typique
+  juste après une synchronisation brvm.org, en fréquence hebdomadaire ou mensuelle). Le titre
+  est maintenant exclu avec son motif, et si aucun titre n'est analysable, ACPO explique
+  qu'il faut importer des historiques de cours.
+- Tests ajoutés : historiques d'une à trois séances pour l'analyse, l'optimisation, les
+  risques, la frontière, Monte Carlo et le backtesting.
 
 ## Nouveautés de la 1.0.1 : correctifs de sécurité
 
@@ -13,7 +23,7 @@ BRVM, propriété d'ANNE CAPITAL ADVISORY.
 
 ## Installation
 
-Téléchargez **ACPO-Setup-1.0.1.exe**, lancez-le, puis ouvrez ACPO depuis le menu Démarrer.
+Téléchargez **ACPO-Setup-1.0.2.exe**, lancez-le, puis ouvrez ACPO depuis le menu Démarrer.
 Le guide d'utilisation (PDF) est installé avec le logiciel. Vérifiez ensuite l'installation
 avec Paramètres → Lancer l'autotest.
 
