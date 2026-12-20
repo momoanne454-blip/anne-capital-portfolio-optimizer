@@ -6,7 +6,7 @@ pour la Bourse Régionale des Valeurs Mobilières (BRVM).
 Propriété de ANNE CAPITAL ADVISORY.
 """
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 APP_NAME = "ANNE CAPITAL PORTFOLIO OPTIMIZER"
 APP_SHORT_NAME = "ACPO"
 OWNER = "ANNE CAPITAL ADVISORY"

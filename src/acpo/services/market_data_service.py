@@ -43,9 +43,16 @@ class ImportReport:
     stored: int
     already_imported: bool
     structure_errors: list[str] = field(default_factory=list)
+    indices_stored: dict[str, int] = field(default_factory=dict)
+    index_rejected: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
         head = f"Lot n° {self.batch_id} ({self.layout}) : " + self.validation.summary()
+        if self.indices_stored:
+            head += " Indices : " + ", ".join(f"{c} ({n} valeurs)"
+                                              for c, n in self.indices_stored.items()) + "."
+        if self.index_rejected:
+            head += f" {len(self.index_rejected)} valeur(s) d'indice rejetée(s)."
         if self.already_imported:
             head += " Attention : ce fichier avait déjà été importé."
         return head
@@ -109,11 +116,32 @@ def import_price_file(db: Database, path: Path, *, source_name: str, settings: S
     sources.upsert(DataSource(source_id, source_name, "fichier", source_url,
                               f"Fichier {path.name}"))
     batch_id = batches.create(source_id, path.name, digest)
-    rep, stored = _validate_and_store(db, parsed.rows, source_id, batch_id, settings, today)
-    batches.finalize(batch_id, read=len(parsed.rows), accepted=len(rep.accepted),
-                     rejected=len(rep.rejected), report=_report_json(rep))
+    # Les lignes dont le symbole est un indice enregistré (BRVM-C, BRVM-30, BRVM-PRES…)
+    # alimentent l'historique de l'indice, avec les mêmes contrôles que les cours.
+    idx_repo = IndexRepository(db)
+    idx_codes = {c for c, _, _ in idx_repo.list_indices()}
+    idx_rows = [r for r in parsed.rows if str(r.symbol).strip().upper() in idx_codes]
+    px_rows = [r for r in parsed.rows if str(r.symbol).strip().upper() not in idx_codes]
+    rep, stored = _validate_and_store(db, px_rows, source_id, batch_id, settings, today)
+    idx_stored: dict[str, int] = {}
+    idx_rejected: list[str] = []
+    if idx_rows:
+        irep = validate_price_rows(idx_rows, source_id=source_id, known_symbols=idx_codes,
+                                   today=today, rules=ValidationRules())
+        idx_rejected = [str(i) for i in irep.rejected]
+        by_code: dict[str, list[tuple[date, float, str, ValidationStatus]]] = {}
+        for o in irep.accepted:
+            by_code.setdefault(o.symbol, []).append((o.obs_date, o.close, source_id, o.status))
+        for code, vals in by_code.items():
+            idx_stored[code] = idx_repo.upsert_values(code, vals, batch_id)
+    batches.finalize(batch_id, read=len(parsed.rows),
+                     accepted=len(rep.accepted) + sum(idx_stored.values()),
+                     rejected=len(rep.rejected) + len(idx_rejected),
+                     report=_report_json(rep, {"indices": idx_stored,
+                                               "rejets_indices": idx_rejected}))
     log.info("Import %s : %s", path.name, rep.summary())
-    return ImportReport(batch_id, parsed.layout, rep, stored, already, parsed.errors)
+    return ImportReport(batch_id, parsed.layout, rep, stored, already, parsed.errors,
+                        idx_stored, idx_rejected)
 
 
 def add_manual_prices(db: Database, rows: list[RawPriceRow], *, settings: Settings,

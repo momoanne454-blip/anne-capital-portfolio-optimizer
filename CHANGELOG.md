@@ -1,7 +1,15 @@
-# ACPO 1.0.2
+# ACPO 1.0.3
 
 ANNE CAPITAL PORTFOLIO OPTIMIZER, logiciel de gestion quantitative de portefeuilles pour la
 BRVM, propriété d'ANNE CAPITAL ADVISORY.
+
+## Nouveautés de la 1.0.3
+
+- Import des historiques d'indices (BRVM-C, BRVM-30, BRVM-PRES) depuis un fichier Excel/CSV,
+  avec les mêmes contrôles que les cours.
+- Données de test réelles : `donnees_test/BRVM_cours_reels_2026.xlsx`, extraites des
+  Bulletins Officiels de la Cote publiés par la BRVM (source indiquée sur chaque ligne).
+- Outil `tools/brvm_boc` pour reconstituer l'historique à partir de ces bulletins.
 
 ## Nouveautés de la 1.0.2 : correctif
 
