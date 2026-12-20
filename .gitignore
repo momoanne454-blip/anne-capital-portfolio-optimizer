@@ -14,3 +14,8 @@ dist/
 *.sqlite-shm
 *.log
 packaging/version_info.txt
+
+# Vidéo de présentation (fichier lourd, regénérable)
+presentation/*.mp4
+presentation/video/node_modules/
+presentation/video/out/
