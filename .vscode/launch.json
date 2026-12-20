@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Lancer ACPO", "type": "debugpy", "request": "launch", "module": "acpo", "justMyCode": true },
+    { "name": "Vérifier l'environnement", "type": "debugpy", "request": "launch", "module": "acpo", "args": ["--check-env"] }
+  ]
+}
