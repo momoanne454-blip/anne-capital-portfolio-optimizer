@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from PySide6.QtWidgets import QComboBox, QGridLayout, QLabel, QWidget
+from PySide6.QtWidgets import QComboBox, QGridLayout, QHBoxLayout, QLabel, QWidget
 
 from acpo.core.errors import ACPOError
 from acpo.persistence.repositories import (
@@ -15,7 +15,7 @@ from acpo.services import portfolio_service as ps
 from acpo.services.app_context import AppContext
 from acpo.ui import charts, theme
 from acpo.ui.views.base import View
-from acpo.ui.widgets.common import ChartCard, KpiCard, TickerBar, hrow, notice, section
+from acpo.ui.widgets.common import ChartCard, KpiCard, TickerBar, notice, section
 
 INDEX_NAMES = {"BRVM-C": "BRVM Composite", "BRVM-30": "BRVM 30", "BRVM-PRES": "BRVM Prestige"}
 
@@ -84,8 +84,14 @@ class DashboardView(View):
         self.pf_pick.currentIndexChanged.connect(lambda _i: self._refresh_portfolio())
         self.pf_info = QLabel()
         self.pf_info.setWordWrap(True)
-        self.body.addWidget(hrow(QLabel("Portefeuille :"), self.pf_pick, self.pf_info,
-                                 stretch_last=True))
+        pf_row = QWidget()
+        pf_lay = QHBoxLayout(pf_row)
+        pf_lay.setContentsMargins(0, 0, 0, 0)
+        pf_lay.setSpacing(12)
+        pf_lay.addWidget(QLabel("Portefeuille :"))
+        pf_lay.addWidget(self.pf_pick)
+        pf_lay.addWidget(self.pf_info, 1)  # le texte prend la place restante
+        self.body.addWidget(pf_row)
         self.pf_empty = notice(
             "Aucun portefeuille. Créez-en un et saisissez vos opérations dans "
             "« Mes portefeuilles » : valeur, performance, volatilité, Sharpe, VaR et "
@@ -140,6 +146,9 @@ class DashboardView(View):
             stats = {r.code: r.value for r in snaps.session(session, "marche")}
             stocks = snaps.session(session, "action")
             items.append(("Séance", session.strftime("%d/%m/%Y"), "source : brvm.org", ""))
+        elif self.ctx.is_demo:
+            items.append(("Mode démonstration", "—",
+                          "les séances BRVM ne sont disponibles qu'en mode production", ""))
         else:
             items.append(("Aucune séance en base", "—", "Univers BRVM → Synchroniser", ""))
         self.ticker.set_items(items)
@@ -172,6 +181,9 @@ class DashboardView(View):
         charts.draw_market_map(self.c_map, [
             charts.Tile(r.code, sector_of.get(r.code, "Non classé"), r.change_pct)
             for r in stocks])
+        if not stocks and self.ctx.is_demo:
+            self.c_map.empty("Mode démonstration : les données de séance BRVM ne sont "
+                             "disponibles qu'en mode production.")
         charts.draw_breadth(self.c_breadth, up, down, flat)
         ranked = sorted(changes, key=lambda t: t[1] or 0.0)
         charts.draw_movers(self.c_up, [(s, c) for s, c in ranked[::-1] if c and c > 0][:5],

@@ -179,7 +179,8 @@ class PortfoliosView(View):
                                  "Ordre (+ achat / − vente)", "Cours", "Montant",
                                  "Poids après"], stretch_column=0,
                                 formats={1: fpct, 2: fpct, 3: lambda v: fnum(v, 0),
-                                         4: lambda v: fnum(v, 0), 5: money, 6: money, 7: fpct})
+                                         4: lambda v: ("+" if v > 0 else "") + fnum(v, 0),
+                                         5: money, 6: money, 7: fpct})
         self.orders.setMinimumHeight(180)
         self.body.addWidget(self.orders)
         self.plan_note = QLabel()

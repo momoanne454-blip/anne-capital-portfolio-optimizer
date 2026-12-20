@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 
 from acpo import OWNER, __version__
 from acpo.services.app_context import AppContext
+from acpo.ui.icons import nav_icon
 from acpo.ui.views.analysis import AnalysisView
 from acpo.ui.views.backtest import BacktestView
 from acpo.ui.views.base import View
@@ -57,8 +58,10 @@ class MainWindow(QMainWindow):
         sub.setObjectName("brandAccent")
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
-        for i, name in enumerate(NAV, start=1):
-            item = QListWidgetItem(f"{i:>2}.  {name}")
+        self.nav.setIconSize(QSize(18, 18))
+        for name in NAV:
+            item = QListWidgetItem(nav_icon(name), name)
+            item.setToolTip(name)
             self.nav.addItem(item)
         footer = QLabel(f"{OWNER}\nACPO v{__version__}")
         footer.setObjectName("sidebarFooter")

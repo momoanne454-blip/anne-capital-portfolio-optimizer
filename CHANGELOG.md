@@ -1,7 +1,23 @@
-# ACPO 1.0.3
+# ACPO 1.0.4
 
 ANNE CAPITAL PORTFOLIO OPTIMIZER, logiciel de gestion quantitative de portefeuilles pour la
 BRVM, propriété d'ANNE CAPITAL ADVISORY.
+
+## Nouveautés de la 1.0.4 : interface
+
+- Menu latéral : une icône par rubrique à la place des numéros.
+- Tableaux : tri numérique correct des colonnes de chiffres (il était alphabétique :
+  « 11 190 » avant « 2 850 ») ; noms de sociétés lisibles en entier (infobulle pour les
+  textes longs) ; deux décimales dans les colonnes en %.
+- Champs numériques : flèches + / − de nouveau visibles.
+- Graphiques : virgule décimale et dates « 04/2025 » sur tous les axes ; indice en
+  pointillés sur les deux graphiques du backtesting ; tuiles étroites de la carte du marché
+  étiquetées.
+- Cartes d'indicateurs homogènes (titres en capitales, largeurs égales) ; textes d'aide en
+  gris ; dates au format JJ/MM/AAAA dans « Données de marché ».
+- Gestion des risques : choix du secteur lisible, tableau des stress tests affiché en
+  entier. Rééquilibrage : ordres signés (+ achat / − vente).
+- Mode démonstration : le tableau de bord ne propose plus une synchronisation impossible.
 
 ## Nouveautés de la 1.0.3
 

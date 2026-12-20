@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from datetime import date, datetime
 from pathlib import Path
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QPushButton
 
 from acpo.data.importers.prices import write_price_template
@@ -11,6 +13,25 @@ from acpo.services.app_context import AppContext
 from acpo.services.market_data_service import import_price_file
 from acpo.ui.views.base import View
 from acpo.ui.widgets.common import DataTable, hrow, notice, section
+
+
+def _d(iso: str | None) -> str:
+    """Date ISO de la base (« 2026-12-18 ») au format affiché partout : 18/12/2026."""
+    if not iso:
+        return "—"
+    try:
+        return date.fromisoformat(iso[:10]).strftime("%d/%m/%Y")
+    except ValueError:
+        return iso
+
+
+def _dt(iso: str | None) -> str:
+    if not iso:
+        return "—"
+    try:
+        return datetime.fromisoformat(iso).strftime("%d/%m/%Y %H:%M")
+    except ValueError:
+        return iso.replace("T", " ")
 
 
 class MarketDataView(View):
@@ -47,10 +68,10 @@ class MarketDataView(View):
             "SELECT symbol, COUNT(*), MIN(obs_date), MAX(obs_date), "
             "SUM(status IN ('valide','corrige')), SUM(status='brut'), SUM(status='estime') "
             "FROM price_obs GROUP BY symbol ORDER BY symbol").fetchall()
-        self.coverage.fill([[r[0], r[1], r[2], r[3], r[4], r[5], r[6]] for r in rows])
+        self.coverage.fill([[r[0], r[1], _d(r[2]), _d(r[3]), r[4], r[5], r[6]] for r in rows])
         srcs = {r[0]: r[1] for r in self.ctx.db.conn.execute(
             "SELECT source_id, name FROM data_source")}
-        self.batches.fill([[b.batch_id, b.imported_at.replace("T", " "),
+        self.batches.fill([[b.batch_id, _dt(b.imported_at),
                             srcs.get(b.source_id, b.source_id), b.file_name or "—",
                             b.rows_read, b.rows_accepted, b.rows_rejected]
                            for b in ImportBatchRepository(self.ctx.db).find()])
@@ -88,7 +109,8 @@ class MarketDataView(View):
         item = self.batches.item(row, 0)
         if item is None:
             return
-        b = ImportBatchRepository(self.ctx.db).get(int(item.text()))
+        batch_id = item.data(Qt.ItemDataRole.UserRole)  # le texte affiché peut être « 1 234 »
+        b = ImportBatchRepository(self.ctx.db).get(int(batch_id))
         if b is None:
             return
         try:
