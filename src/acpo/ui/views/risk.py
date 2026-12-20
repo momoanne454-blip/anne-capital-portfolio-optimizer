@@ -171,7 +171,9 @@ class RiskView(View):
             self.sec_on.toggled.connect(w.setEnabled)
         f3.addRow("Baisses uniformes (%)", self.shocks)
         f3.addRow(hrow(self.mkt_on, self.mkt))
-        f3.addRow(hrow(self.sec_on, self.sec, self.sec_shock))
+        # Secteur sur sa propre ligne : « Consommation discrétionnaire » reste lisible.
+        f3.addRow(self.sec_on)
+        f3.addRow(hrow(self.sec, self.sec_shock, stretch_last=True))
         hint = QLabel("Scénarios hypothétiques choisis par l'analyste : ce ne sont pas des "
                       "prévisions. Les pires périodes historiques (1, 4 et 13 périodes) sont "
                       "toujours calculées.")
@@ -440,6 +442,7 @@ class RiskView(View):
             scol[(i, 1)] = "#EF4444" if sr.portfolio_return < 0 else "#22C55E"
         self.stress.fill(srows, scol)
         self.stress.resizeRowsToContents()
+        self.stress.fit_height()
 
         charts.draw_corr_sensitivity(self.corr_chart, out.correlation)
         self.corr.fill([[float(str(lam)), _num(r["correlation_moyenne"]), _num(r["volatilite"]),

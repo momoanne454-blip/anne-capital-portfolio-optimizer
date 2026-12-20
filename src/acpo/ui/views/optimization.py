@@ -296,8 +296,10 @@ class OptimizationView(BaseView):
         self.caps_info.setWordWrap(True)
         self.caps_info.setObjectName("muted")
         self.views = QTableWidget(0, 3)
-        self.views.setHorizontalHeaderLabels(["Titre", "Rendement annuel attendu %",
-                                              "Confiance %"])
+        self.views.setHorizontalHeaderLabels(["Titre", "Rdt attendu %", "Confiance %"])
+        tip = self.views.horizontalHeaderItem(1)
+        if tip is not None:
+            tip.setToolTip("Rendement annuel attendu, en %")
         self.views.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.views.setMinimumHeight(120)
         add = QPushButton("Ajouter une vue")

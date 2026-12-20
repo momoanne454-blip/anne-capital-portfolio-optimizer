@@ -205,7 +205,7 @@ class BacktestView(View):
         bench = ((f"Indice {out.request.benchmark}", res.benchmark)
                  if res.benchmark is not None else None)
         charts.draw_equity(self.equity, curves, bench, res.test_start)
-        charts.draw_drawdowns(self.dd, curves | ({bench[0]: bench[1]} if bench else {}))
+        charts.draw_drawdowns(self.dd, curves, bench)
         self.pick.blockSignals(True)
         self.pick.clear()
         self.pick.addItems(list(curves))

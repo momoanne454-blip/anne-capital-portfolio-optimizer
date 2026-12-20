@@ -15,8 +15,10 @@ matplotlib.use("QtAgg")
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.dates import AutoDateFormatter, ConciseDateFormatter, DateFormatter, num2date
 from matplotlib.figure import Figure
 from matplotlib.patches import Rectangle
+from matplotlib.ticker import ScalarFormatter
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QSizePolicy
 
@@ -44,6 +46,27 @@ def fr(v: float, decimals: int = 2, sign: bool = False) -> str:
     return s.replace(",", "\u202f").replace(".", ",")
 
 
+class FrenchScalarFormatter(ScalarFormatter):
+    """Graduations numériques à la française : « 2,5 » et non « 2.5 »."""
+
+    def __call__(self, x: float, pos: int | None = None) -> str:
+        return super().__call__(x, pos).replace(".", ",")
+
+
+def _french_axes(figure: Figure) -> None:
+    """Remplace les formats par défaut de Matplotlib (point décimal, dates « 2024-01 »)
+    sur les axes qu'un graphique n'a pas formatés lui-même."""
+    for ax in figure.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            fmt = axis.get_major_formatter()
+            if type(fmt) is ScalarFormatter:
+                axis.set_major_formatter(FrenchScalarFormatter())
+            elif isinstance(fmt, AutoDateFormatter | ConciseDateFormatter):
+                lo, hi = axis.get_view_interval()
+                span = (num2date(hi) - num2date(lo)).days if hi > lo else 0
+                axis.set_major_formatter(DateFormatter("%m/%Y" if span > 90 else "%d/%m"))
+
+
 class ChartCanvas(FigureCanvasQTAgg):
     def __init__(self, height_px: int = 300) -> None:
         # Résolution fixe : sans elle, Matplotlib peut doubler la taille des textes.
@@ -57,6 +80,7 @@ class ChartCanvas(FigureCanvasQTAgg):
     def draw(self) -> None:
         # Widget Qt détruit avant un rafraîchissement différé : rien à dessiner.
         with contextlib.suppress(RuntimeError):
+            _french_axes(self.figure)
             super().draw()
 
     def sizeHint(self) -> QSize:  # noqa: N802
@@ -171,8 +195,8 @@ def draw_market_map(canvas: ChartCanvas, tiles: Sequence[Tile]) -> None:
             ax.add_patch(Rectangle((cx, cy), cw, ch, facecolor=color, edgecolor=theme.SURFACE,
                                    linewidth=1.6))
             wpx, hpx = cw * ux, ch * uy
-            if wpx >= 40 and hpx >= 18:
-                fs = 8.0 if wpx >= 60 else 7.0
+            if wpx >= 26 and hpx >= 18:
+                fs = 8.0 if wpx >= 60 else 7.0 if wpx >= 40 else 6.0
                 two_lines = hpx >= 34
                 dy = 7 / uy if two_lines else 0.0
                 ax.text(cx + cw / 2, cy + ch / 2 - dy, t.symbol, ha="center", va="center",
@@ -246,7 +270,7 @@ def draw_sector_bars(canvas: ChartCanvas, rows: Sequence[tuple[str, int, float |
     bars = ax.barh(labels, counts, color=colors, height=0.62)
     ax.tick_params(axis="y", labelsize=8.5, colors=theme.TEXT, length=0)
     ax.tick_params(axis="x", labelsize=7.5)
-    ax.set_xlim(0, max(counts) * 2.0)
+    ax.set_xlim(0, max(counts) * 2.6)
     for b, r in zip(bars, rows, strict=True):
         txt = f"{r[1]} titre(s)"
         if r[2] is not None:
@@ -685,12 +709,19 @@ def draw_equity(canvas: ChartCanvas, curves: dict[str, pd.Series],
     canvas.draw_idle()
 
 
-def draw_drawdowns(canvas: ChartCanvas, curves: dict[str, pd.Series]) -> None:
+def draw_drawdowns(canvas: ChartCanvas, curves: dict[str, pd.Series],
+                   benchmark: tuple[str, pd.Series] | None = None) -> None:
+    """Baisse depuis le plus haut ; l'indice en pointillés clairs, comme dans draw_equity."""
     ax = canvas.new_axes()
     for i, (name, v) in enumerate(curves.items()):
         dd = (v / v.cummax() - 1) * 100
         ax.plot(dd.index, dd.to_numpy(), color=PALETTE[i % len(PALETTE)], linewidth=1.4,
                 label=name)
+    if benchmark is not None:
+        b = benchmark[1]
+        dd = (b / b.cummax() - 1) * 100
+        ax.plot(dd.index, dd.to_numpy(), color=theme.TEXT, linewidth=1.2, linestyle="--",
+                label=benchmark[0])
     ax.axhline(0, color=theme.MUTED, linewidth=0.8)
     ax.set_ylabel("Baisse depuis le plus haut", fontsize=8)
     ax.tick_params(labelsize=7.5)

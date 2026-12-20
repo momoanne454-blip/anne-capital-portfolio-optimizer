@@ -6,6 +6,9 @@ bleu = accent ; chiffres en police tabulaire.
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication
 
@@ -62,6 +65,7 @@ QLabel#cardNote {{ color: {MUTED}; font-size: 8.5pt; }}
 QLabel#chartTitle {{ font-size: 10.5pt; font-weight: 700; color: {TEXT}; }}
 QLabel#chartNote {{ color: {MUTED}; font-size: 8pt; }}
 QLabel#sectionTitle {{ font-size: 11pt; font-weight: 700; color: {TEXT}; }}
+QLabel#muted {{ color: {MUTED}; }}
 QLabel#notice {{ background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.35);
                  border-radius: 8px; padding: 10px 12px; color: #C7D7F2; }}
 QLabel#warning {{ background: rgba(245,183,0,0.10); border: 1px solid rgba(245,183,0,0.4);
@@ -102,10 +106,82 @@ QMessageBox, QInputDialog, QFileDialog {{ background: {SURFACE}; }}
 """
 
 
+def _arrow_files() -> dict[str, str]:
+    """Flèches des champs numériques et listes, dessinées une fois dans un dossier de cache.
+
+    Une feuille de style Qt qui habille ces champs masque leurs flèches natives : il faut
+    fournir des images. Elles sont générées ici pour ne rien embarquer de plus.
+    """
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtGui import QColor, QPainter, QPainterPath, QPixmap
+
+    folder = Path(tempfile.gettempdir()) / "acpo_theme"
+    folder.mkdir(parents=True, exist_ok=True)
+    out: dict[str, str] = {}
+    for name, color in (("", MUTED), ("_hover", TEXT), ("_off", GREY)):
+        for direction in ("up", "down"):
+            px = QPixmap(20, 12)
+            px.fill(Qt.GlobalColor.transparent)
+            p = QPainter(px)
+            p.setRenderHint(QPainter.RenderHint.Antialiasing)
+            p.setPen(Qt.PenStyle.NoPen)
+            p.setBrush(QColor(color))
+            tri = QPainterPath()
+            if direction == "up":
+                tri.moveTo(QPointF(4, 9))
+                tri.lineTo(QPointF(10, 3))
+                tri.lineTo(QPointF(16, 9))
+            else:
+                tri.moveTo(QPointF(4, 3))
+                tri.lineTo(QPointF(10, 9))
+                tri.lineTo(QPointF(16, 3))
+            tri.closeSubpath()
+            p.drawPath(tri)
+            p.end()
+            f = folder / f"{direction}{name}.png"
+            px.save(str(f), "PNG")
+            out[f"{direction}{name}"] = f.as_posix()
+    return out
+
+
+def arrow_stylesheet(a: dict[str, str]) -> str:
+    def sel(suffix: str) -> str:
+        return ", ".join(f"{w}{suffix}" for w in ("QSpinBox", "QDoubleSpinBox", "QDateEdit"))
+
+    return f"""
+{sel("::up-button")}, {sel("::down-button")} {{
+    subcontrol-origin: border; width: 18px; background: transparent; border: none;
+    border-left: 1px solid {LINE}; }}
+{sel("::up-button")} {{ subcontrol-position: top right; }}
+{sel("::down-button")} {{ subcontrol-position: bottom right; }}
+{sel("::up-button:hover")}, {sel("::down-button:hover")} {{ background: {SURFACE_2}; }}
+{sel("::up-arrow")} {{ image: url({a["up"]}); width: 10px; height: 6px; }}
+{sel("::down-arrow")} {{ image: url({a["down"]}); width: 10px; height: 6px; }}
+{sel("::up-arrow:hover")} {{ image: url({a["up_hover"]}); }}
+{sel("::down-arrow:hover")} {{ image: url({a["down_hover"]}); }}
+{sel("::up-arrow:disabled")}, {sel("::up-arrow:off")} {{ image: url({a["up_off"]}); }}
+{sel("::down-arrow:disabled")}, {sel("::down-arrow:off")} {{ image: url({a["down_off"]}); }}
+QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right;
+    width: 22px; border: none; }}
+QComboBox::down-arrow {{ image: url({a["down"]}); width: 10px; height: 6px; }}
+QComboBox::down-arrow:hover {{ image: url({a["down_hover"]}); }}
+QComboBox::down-arrow:disabled {{ image: url({a["down_off"]}); }}
+QDateEdit[calendarPopup="true"]::drop-down {{ subcontrol-origin: padding;
+    subcontrol-position: top right; width: 22px; border: none;
+    border-left: 1px solid {LINE}; }}
+QDateEdit[calendarPopup="true"]::down-arrow {{ image: url({a["down"]}); width: 10px;
+    height: 6px; }}
+"""
+
+
 def apply(app: QApplication) -> None:
     """Applique la charte et la locale française (virgule décimale) à l'application."""
     QLocale.setDefault(QLocale(QLocale.Language.French, QLocale.Country.France))
-    app.setStyleSheet(STYLESHEET)
+    try:
+        extra = arrow_stylesheet(_arrow_files())
+    except OSError:  # dossier temporaire inaccessible : flèches natives, sans plus
+        extra = ""
+    app.setStyleSheet(STYLESHEET + extra)
 
 
 def change_color(pct: float | None) -> str:
