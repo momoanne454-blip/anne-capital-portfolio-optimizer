@@ -54,7 +54,8 @@ Les captures marquées DÉMO utilisent le jeu de données fictif du mode démons
 | 9. Interface complète (+ Mes portefeuilles) | Terminée (13 vues sur 13) |
 | 10. Rapports PDF et Excel (+ vue Rapports financiers) | Terminée |
 | 11. Tests, corrections et validation (+ autotest intégré) | Terminée — voir [`docs/VALIDATION.md`](docs/VALIDATION.md) |
-| 12. Exécutable et installateur Windows (version 1.0.0) | Terminée — voir [`packaging/LISEZMOI.md`](packaging/LISEZMOI.md) |
+| 12. Exécutable et installateur Windows (version 1.0.1) | Terminée — voir [`packaging/LISEZMOI.md`](packaging/LISEZMOI.md) |
+| Audit de sécurité | 5 failles corrigées — voir [`docs/SECURITE.md`](docs/SECURITE.md) |
 
 Guide d'utilisation : [`GUIDE_UTILISATEUR.md`](src/acpo/resources/docs/GUIDE_UTILISATEUR.md) (également en PDF dans l'application : Paramètres → Aide).
 

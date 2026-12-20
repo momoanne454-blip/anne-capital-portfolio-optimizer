@@ -27,6 +27,28 @@ NUM = "0.00"
 HEAD_FILL = PatternFill("solid", fgColor=NAVY)
 HEAD_FONT = Font(bold=True, color="FFFFFF")
 FORMATS = {"pct": PCT, "fcfa": FCFA, "num": NUM, "int": "0"}
+# Caractères qui font interpréter un texte comme formule par Excel/LibreOffice.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def neutralize_formulas(wb: Workbook, trusted: set[tuple[str, str]]) -> int:
+    """Rend inertes les textes qui seraient lus comme formules (injection CSV/Excel).
+
+    Les noms de sociétés, de portefeuilles ou de scénarios proviennent de fichiers
+    importés, de saisies ou du site de la BRVM : un nom commençant par « = »
+    deviendrait sinon une formule active (HYPERLINK, DDE…). Seules les formules
+    écrites par ACPO, listées dans ``trusted`` (feuille, cellule), sont conservées.
+    Renvoie le nombre de cellules neutralisées.
+    """
+    n = 0
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                if (isinstance(c.value, str) and c.value.startswith(_FORMULA_START)
+                        and (ws.title, c.coordinate) not in trusted):
+                    c.data_type = "s"   # stocké comme texte : affiché, jamais évalué
+                    n += 1
+    return n
 
 
 def _banner(ws: Worksheet, title: str, b: ReportBundle) -> int:
@@ -94,6 +116,7 @@ def _image(ws: Worksheet, png: bytes, anchor: str, width_px: int = 640) -> None:
 def write_excel(b: ReportBundle, path: Path) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     wb = Workbook()
+    trusted: set[tuple[str, str]] = set()
 
     ws = wb.active
     assert ws is not None
@@ -128,6 +151,7 @@ def write_excel(b: ReportBundle, path: Path) -> Path:
         letter = get_column_letter(col)
         c = ws.cell(row=tr + 1, column=col,
                     value=f"=SUM({letter}{r + 1}:{letter}{tr})")
+        trusted.add((ws.title, c.coordinate))
         c.number_format, c.font = fmt_, Font(bold=True)
     _widths(ws, [12, 30, 28, 11, 18, 9, 14, 14])
     _image(ws, figures.allocation(b.allocation["Poids"]), f"A{tr + 4}")
@@ -208,5 +232,6 @@ def write_excel(b: ReportBundle, path: Path) -> Path:
 
     wb.properties.creator = "ANNE CAPITAL ADVISORY"
     wb.properties.title = b.request.title
+    neutralize_formulas(wb, trusted)
     wb.save(path)
     return path

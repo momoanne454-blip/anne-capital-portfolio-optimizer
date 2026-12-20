@@ -20,6 +20,7 @@ dependencies = [
     "plotly>=5.20",
     "matplotlib>=3.8",
     "openpyxl>=3.1",
+    "defusedxml>=0.7",   # analyse XML durcie des classeurs (utilisée par openpyxl)
     "reportlab>=4.1",
     "PySide6>=6.7",
     "lxml>=5.0",

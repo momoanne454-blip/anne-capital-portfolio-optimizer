@@ -1,18 +1,26 @@
-# ACPO 1.0.0 — première version
+# ACPO 1.0.1
 
 ANNE CAPITAL PORTFOLIO OPTIMIZER, logiciel de gestion quantitative de portefeuilles pour la
 BRVM, propriété d'ANNE CAPITAL ADVISORY.
 
+## Nouveautés de la 1.0.1 : correctifs de sécurité
+
+- Rapport Excel : un nom commençant par « = » n'est plus exécuté comme formule.
+- Restauration : une sauvegarde contenant un déclencheur, une vue ou un index étrangers est refusée.
+- Connecteur BRVM : HTTPS obligatoire, redirections vers un autre site refusées.
+- Analyse XML durcie (defusedxml) ; actions GitHub figées par empreinte, droits minimaux.
+- Détail dans docs/SECURITE.md.
+
 ## Installation
 
-Téléchargez **ACPO-Setup-1.0.0.exe**, lancez-le, puis ouvrez ACPO depuis le menu Démarrer.
+Téléchargez **ACPO-Setup-1.0.1.exe**, lancez-le, puis ouvrez ACPO depuis le menu Démarrer.
 Le guide d'utilisation (PDF) est installé avec le logiciel. Vérifiez ensuite l'installation
 avec Paramètres → Lancer l'autotest.
 
 L'exécutable n'est pas signé numériquement : Windows SmartScreen peut afficher un
 avertissement (« Informations complémentaires » → « Exécuter quand même »).
 
-## Contenu
+## Contenu (depuis la 1.0.0)
 
 - **Référentiel et données** : synchronisation avec brvm.org (sociétés cotées, dernière
   séance, indices) ; import Excel/CSV contrôlé ; saisie manuelle ; historisation.

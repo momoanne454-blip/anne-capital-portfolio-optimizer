@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,6 +21,14 @@ MAX_RESPONSE_BYTES = 10 * 1024 * 1024
 Fetcher = Callable[[str], bytes]
 
 
+def _https_host(url: str) -> str:
+    """Hôte d'une URL HTTPS ; refuse tout autre schéma (http, file, ftp…)."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise DataImportError(f"Seules les adresses HTTPS sont autorisées : {url}")
+    return parts.hostname.lower()
+
+
 @dataclass(slots=True)
 class PoliteFetcher:
     """Client HTTP qui respecte un délai minimal entre requêtes (Crawl-delay)."""
@@ -29,6 +38,7 @@ class PoliteFetcher:
     _last: float = 0.0
 
     def __call__(self, url: str) -> bytes:
+        host = _https_host(url)
         wait = self._last + self.min_interval_s - time.monotonic()
         if self._last and wait > 0:
             time.sleep(wait)
@@ -36,6 +46,10 @@ class PoliteFetcher:
                                                    "Accept-Language": "fr"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
+                final = resp.geturl()
+                if _https_host(final) != host:
+                    raise DataImportError(
+                        f"Redirection refusée hors de https://{host} : {final}")
                 data: bytes = resp.read(MAX_RESPONSE_BYTES + 1)
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise DataImportError(f"Source inaccessible ({url}) : {exc}") from exc

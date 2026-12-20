@@ -15,6 +15,40 @@ log = logging.getLogger(__name__)
 _PREFIX = "acpo-sauvegarde-"
 
 
+def _norm(sql: str | None) -> str:
+    return " ".join((sql or "").split())
+
+
+def _schema_objects(conn: sqlite3.Connection) -> dict[tuple[str, str], str]:
+    rows = conn.execute("SELECT type, name, sql FROM sqlite_master "
+                        "WHERE name NOT LIKE 'sqlite_%'").fetchall()
+    return {(str(r[0]), str(r[1])): _norm(r[2]) for r in rows}
+
+
+def _check_schema(conn: sqlite3.Connection, path: Path) -> None:
+    """Refuse un fichier dont le schéma contient des objets étrangers à ACPO.
+
+    Un déclencheur (trigger) ou une vue ajoutés dans un fichier piégé
+    s'exécuteraient ensuite à chaque écriture : ils pourraient modifier des
+    cours en silence ou effacer le journal d'audit. Déclencheurs, vues et
+    index doivent être identiques à ceux d'ACPO ; les tables doivent en faire partie.
+    """
+    ref_db = Database.open(":memory:", DataMode.PRODUCTION)
+    try:
+        ref = _schema_objects(ref_db.conn)
+    finally:
+        ref_db.conn.close()
+    bad: list[str] = []
+    for (kind, name), sql in _schema_objects(conn).items():
+        if (kind, name) not in ref:
+            bad.append(f"{kind} « {name} » inconnu")
+        elif kind in ("trigger", "view", "index") and sql != ref[(kind, name)]:
+            bad.append(f"{kind} « {name} » modifié")
+    if bad:
+        raise PersistenceError(
+            f"Sauvegarde refusée, schéma non conforme ({path.name}) : " + "; ".join(bad[:5]))
+
+
 def _check_file(path: Path) -> tuple[int, str | None]:
     """Contrôle d'intégrité d'un fichier de base ; renvoie (version de schéma, mode)."""
     try:
@@ -26,6 +60,7 @@ def _check_file(path: Path) -> tuple[int, str | None]:
         if res != ["ok"]:
             raise PersistenceError(f"Sauvegarde corrompue : {path} — {'; '.join(res[:5])}")
         version = int(conn.execute("PRAGMA user_version").fetchone()[0])
+        _check_schema(conn, path)
         try:
             row = conn.execute("SELECT value FROM app_meta WHERE key='data_mode'").fetchone()
         except sqlite3.Error:
