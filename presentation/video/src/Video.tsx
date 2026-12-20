@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing,
+  AbsoluteFill, Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing,
 } from 'remotion';
 import {TransitionSeries, linearTiming} from '@remotion/transitions';
 import {fade} from '@remotion/transitions/fade';
@@ -285,6 +285,8 @@ export const TOTAL = SCENES.reduce((a, s) => a + s.d, 0) - T * (SCENES.length - 
 
 export const ACPOVideo: React.FC = () => (
   <AbsoluteFill style={{backgroundColor: C.bg}}>
+    {/* Musique originale composée par synthèse (music/compose.py), libre de droits */}
+    <Audio src={staticFile('music.mp3')} volume={0.9} />
     <TransitionSeries>
       {SCENES.map((s, i) => (
         <React.Fragment key={i}>
