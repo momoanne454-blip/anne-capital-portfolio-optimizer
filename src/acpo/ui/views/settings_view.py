@@ -3,8 +3,10 @@ from __future__ import annotations
 from dataclasses import replace
 from datetime import date
 from html import escape
+from pathlib import Path
 
-from PySide6.QtCore import QDate, Qt
+from PySide6.QtCore import QDate, Qt, QUrl
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QCheckBox,
     QDateEdit,
@@ -13,16 +15,20 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMessageBox,
     QPushButton,
     QSpinBox,
 )
 
-from acpo.core.config import MarketRules, RiskFreeRate
+from acpo.core.config import MarketRules, RiskFreeRate, TransactionCosts
 from acpo.core.enums import DataMode
 from acpo.core.errors import ACPOError, ConfigurationError
+from acpo.persistence.backup import backup, list_backups, restore
 from acpo.services.app_context import AppContext
 from acpo.services.demo_data import generate_demo_data
+from acpo.ui import theme
 from acpo.ui.views.base import View
 from acpo.ui.widgets.common import hrow, notice, section
 
@@ -71,6 +77,37 @@ class SettingsView(View):
         f2.layout().addRow("Source", self.lim_source)  # type: ignore[union-attr]
         self.body.addWidget(f2)
 
+        self.body.addWidget(section("Barème de frais de transaction"))
+        f4 = self._form()
+        self.cost_set = QCheckBox("Barème renseigné (taux appliqués au montant négocié)")
+        self.c_brok, self.c_exch, self.c_depo, self.c_tax = (
+            self._pct_spin(), self._pct_spin(), self._pct_spin(), self._pct_spin(19.999))
+        self.c_min = QDoubleSpinBox()
+        self.c_min.setRange(0, 1e7)
+        self.c_min.setDecimals(0)
+        self.c_min.setSuffix(" FCFA")
+        self.c_source = QLineEdit()
+        self.c_source.setPlaceholderText("Ex. : grille tarifaire de la SGI, date")
+        lay4 = f4.layout()
+        assert isinstance(lay4, QFormLayout)
+        lay4.addRow("", self.cost_set)
+        lay4.addRow("Commission de la SGI (courtage)", self.c_brok)
+        lay4.addRow("Commission BRVM", self.c_exch)
+        lay4.addRow("Commission DC/BR", self.c_depo)
+        lay4.addRow("Taxes sur commissions", self.c_tax)
+        lay4.addRow("Frais minimum par ordre", self.c_min)
+        lay4.addRow("Source", self.c_source)
+        self.body.addWidget(f4)
+
+        self.body.addWidget(section("Simulations"))
+        f5 = self._form()
+        self.seed_spin = QSpinBox()
+        self.seed_spin.setRange(0, 2_000_000_000)
+        lay5 = f5.layout()
+        assert isinstance(lay5, QFormLayout)
+        lay5.addRow("Graine aléatoire (Monte Carlo)", self.seed_spin)
+        self.body.addWidget(f5)
+
         self.body.addWidget(section("Qualité des données"))
         f3 = self._form()
         self.stale = QSpinBox()
@@ -83,7 +120,9 @@ class SettingsView(View):
         self.body.addWidget(f3)
 
         for box, fields in ((self.rf_set, (self.rf_value, self.rf_date, self.rf_source)),
-                            (self.lim_set, (self.lim_value, self.lim_source))):
+                            (self.lim_set, (self.lim_value, self.lim_source)),
+                            (self.cost_set, (self.c_brok, self.c_exch, self.c_depo,
+                                             self.c_tax, self.c_min, self.c_source))):
             for fw in fields:
                 fw.setEnabled(False)
                 box.toggled.connect(fw.setEnabled)
@@ -96,6 +135,33 @@ class SettingsView(View):
         self.btn_demo = QPushButton("Générer les données de démonstration")
         self.btn_demo.clicked.connect(self.make_demo)
         self.body.addWidget(hrow(self.btn_mode, self.btn_demo))
+
+        self.body.addWidget(section("Sauvegarde et restauration"))
+        self.body.addWidget(notice(
+            "Une sauvegarde vérifiée est faite automatiquement au démarrage (au plus une par "
+            "jour ; les 30 dernières sont conservées). Avant toute restauration, l'état actuel "
+            "est lui-même sauvegardé. Copiez régulièrement le dossier des sauvegardes sur un "
+            "autre support."))
+        self.backups = QListWidget()
+        self.backups.setMaximumHeight(150)
+        self.backups.setStyleSheet(
+            f"QListWidget {{ background: {theme.SURFACE}; color: {theme.TEXT}; "
+            f"border: 1px solid {theme.LINE}; border-radius: 6px; }}"
+            f"QListWidget::item:selected {{ background: {theme.BLUE}; color: white; }}")
+        self.body.addWidget(self.backups)
+        b_save = QPushButton("Sauvegarder maintenant")
+        b_save.clicked.connect(self.backup_now)
+        b_restore = QPushButton("Restaurer la sauvegarde sélectionnée…")
+        b_restore.clicked.connect(self.restore_selected)
+        b_dir = QPushButton("Ouvrir le dossier des sauvegardes")
+        b_dir.clicked.connect(lambda: QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(self.ctx.paths.backups))))
+        self.body.addWidget(hrow(b_save, b_restore, b_dir))
+
+        self.body.addWidget(section("Aide"))
+        b_guide = QPushButton("Ouvrir le guide d'utilisation (PDF)")
+        b_guide.clicked.connect(self.open_guide)
+        self.body.addWidget(hrow(b_guide))
 
         self.body.addWidget(section("Validation de l'installation"))
         self.body.addWidget(notice(
@@ -126,6 +192,66 @@ class SettingsView(View):
         lay.setHorizontalSpacing(24)
         return fr
 
+    @staticmethod
+    def _pct_spin(maximum: float = 10.0) -> QDoubleSpinBox:
+        sp = QDoubleSpinBox()
+        sp.setRange(0.0, maximum)
+        sp.setDecimals(3)
+        sp.setSingleStep(0.05)
+        sp.setSuffix(" %")
+        return sp
+
+    def _load_backups(self) -> None:
+        self.backups.clear()
+        tag = "DEMO-" if self.ctx.is_demo else ""
+        for p in list_backups(self.ctx.paths.backups):
+            if ("DEMO-" in p.name) != bool(tag):
+                continue
+            it = QListWidgetItem(f"{p.name}   ({p.stat().st_size / 1024:.0f} Ko)")
+            it.setData(256, str(p))
+            self.backups.addItem(it)
+
+    def open_guide(self) -> Path | None:
+        from acpo.reporting.guide import build_guide, guide_source
+
+        try:
+            pdf = build_guide(guide_source(), self.ctx.paths.home / "GUIDE_UTILISATEUR.pdf")
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self, "Guide d'utilisation", f"Guide indisponible : {exc}")
+            return None
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(pdf)))
+        return pdf
+
+    def backup_now(self) -> None:
+        try:
+            p = backup(self.ctx.db, self.ctx.paths.backups)
+        except ACPOError as exc:
+            QMessageBox.warning(self, "Sauvegarde", str(exc))
+            return
+        self._load_backups()
+        QMessageBox.information(self, "Sauvegarde", f"Sauvegarde vérifiée : {p.name}")
+
+    def restore_selected(self) -> None:
+        it = self.backups.currentItem()
+        if it is None:
+            QMessageBox.information(self, "Restauration", "Sélectionnez une sauvegarde.")
+            return
+        src = Path(str(it.data(256)))
+        if QMessageBox.question(
+                self, "Restauration",
+                f"Remplacer la base actuelle par « {src.name} » ?\n\nL'état actuel sera "
+                "d'abord sauvegardé.") != QMessageBox.StandardButton.Yes:
+            return
+        try:
+            safety = restore(src, self.ctx.db, self.ctx.paths.backups)
+        except ACPOError as exc:
+            QMessageBox.warning(self, "Restauration refusée", str(exc))
+            return
+        self._load_backups()
+        QMessageBox.information(self, "Restauration",
+                                f"Base restaurée. État précédent conservé : {safety.name}.\n"
+                                "Les écrans sont actualisés à leur prochaine ouverture.")
+
     def refresh(self) -> None:
         s = self.ctx.settings
         rf = s.risk_free
@@ -140,6 +266,15 @@ class SettingsView(View):
         self.lim_source.setText(s.market.source)
         self.stale.setValue(s.data_quality.stale_after_days)
         self.min_obs.setValue(s.data_quality.min_observations)
+        c = s.costs
+        self.cost_set.setChecked(c.is_set)
+        for sp, v in ((self.c_brok, c.brokerage_rate), (self.c_exch, c.exchange_fee_rate),
+                      (self.c_depo, c.depository_fee_rate), (self.c_tax, c.tax_rate)):
+            sp.setValue((v or 0.0) * 100)
+        self.c_min.setValue(c.minimum_fee or 0.0)
+        self.c_source.setText(c.source)
+        self.seed_spin.setValue(s.random_seed)
+        self._load_backups()
         demo = self.ctx.is_demo
         self.mode_label.setText(
             "Mode DÉMONSTRATION : base séparée, données fictives, signalées comme telles "
@@ -164,7 +299,16 @@ class SettingsView(View):
               if self.rf_set.isChecked() else RiskFreeRate())
         market = (MarketRules(self.lim_value.value() / 100, self.lim_source.text().strip())
                   if self.lim_set.isChecked() else MarketRules())
-        new = replace(s, risk_free=rf, market=market,
+        costs = (TransactionCosts(
+            brokerage_rate=self.c_brok.value() / 100, exchange_fee_rate=self.c_exch.value() / 100,
+            depository_fee_rate=self.c_depo.value() / 100, tax_rate=self.c_tax.value() / 100,
+            minimum_fee=self.c_min.value() or None, source=self.c_source.text().strip())
+            if self.cost_set.isChecked() else TransactionCosts())
+        if self.cost_set.isChecked() and not costs.source:
+            QMessageBox.warning(self, "Source manquante", "Indiquez la source du barème de frais.")
+            return
+        new = replace(s, risk_free=rf, market=market, costs=costs,
+                      random_seed=self.seed_spin.value(),
                       data_quality=replace(s.data_quality, stale_after_days=self.stale.value(),
                                            min_observations=self.min_obs.value()))
         if self.lim_set.isChecked() and not market.source:

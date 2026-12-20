@@ -48,3 +48,19 @@ def test_restore_refuses_demo_into_production(db: Database, tmp_path: Path) -> N
     assert "DEMO" in demo_backup.name
     with pytest.raises(PersistenceError, match="incompatible"):
         restore(demo_backup, db, tmp_path / "s")
+
+
+def test_auto_backup_at_most_once_per_interval(tmp_path: Path) -> None:
+    import os
+
+    from acpo.persistence.backup import auto_backup, list_backups
+    from acpo.persistence.db import Database
+
+    with Database.open(tmp_path / "a.sqlite") as db:
+        first = auto_backup(db, tmp_path / "bk")
+        assert first is not None
+        assert auto_backup(db, tmp_path / "bk") is None          # moins de 24 h
+        old = first.stat().st_mtime - 2 * 86400
+        os.utime(first, (old, old))
+        assert auto_backup(db, tmp_path / "bk") is not None      # plus de 24 h
+        assert len(list_backups(tmp_path / "bk")) == 2

@@ -75,3 +75,38 @@ def test_reports_view_generates_files_and_self_test_runs(qtbot, tmp_path: Path) 
                     timeout=120_000)
     assert "9/9" in settings_view.selftest_out.text()  # type: ignore[attr-defined]
     ctx.close()
+
+
+def test_settings_costs_seed_backup_and_guide(qtbot, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from PySide6.QtGui import QDesktopServices
+    from PySide6.QtWidgets import QMessageBox
+
+    from acpo.ui.views.settings_view import SettingsView
+
+    monkeypatch.setattr(QMessageBox, "information", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "warning", lambda *a, **k: None)
+    monkeypatch.setattr(QMessageBox, "question",
+                        lambda *a, **k: QMessageBox.StandardButton.Yes)
+    opened: list[str] = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: opened.append(url.toLocalFile()))
+    ctx = AppContext.create(AppPaths(tmp_path / "home"))
+    v = SettingsView(ctx)
+    qtbot.addWidget(v)
+    v.refresh()
+    v.cost_set.setChecked(True)
+    v.c_brok.setValue(0.6)
+    v.c_tax.setValue(18.0)
+    v.c_source.setText("Grille SGI (test)")
+    v.seed_spin.setValue(123)
+    v.save()
+    c = ctx.settings.costs
+    assert c.brokerage_rate == pytest.approx(0.006) and c.tax_rate == pytest.approx(0.18)
+    assert ctx.settings.random_seed == 123
+    v.backup_now()
+    assert v.backups.count() == 1
+    v.backups.setCurrentRow(0)
+    v.restore_selected()
+    assert v.backups.count() == 2          # sauvegarde de sécurité avant restauration
+    pdf = v.open_guide()
+    assert pdf is not None and pdf.read_bytes()[:5] == b"%PDF-" and opened
+    ctx.close()

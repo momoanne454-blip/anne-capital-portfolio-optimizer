@@ -1,0 +1,45 @@
+# ACPO 1.0.0 — première version
+
+ANNE CAPITAL PORTFOLIO OPTIMIZER, logiciel de gestion quantitative de portefeuilles pour la
+BRVM, propriété d'ANNE CAPITAL ADVISORY.
+
+## Installation
+
+Téléchargez **ACPO-Setup-1.0.0.exe**, lancez-le, puis ouvrez ACPO depuis le menu Démarrer.
+Le guide d'utilisation (PDF) est installé avec le logiciel. Vérifiez ensuite l'installation
+avec Paramètres → Lancer l'autotest.
+
+L'exécutable n'est pas signé numériquement : Windows SmartScreen peut afficher un
+avertissement (« Informations complémentaires » → « Exécuter quand même »).
+
+## Contenu
+
+- **Référentiel et données** : synchronisation avec brvm.org (sociétés cotées, dernière
+  séance, indices) ; import Excel/CSV contrôlé ; saisie manuelle ; historisation.
+- **Analyse quantitative** : rendement, volatilité, bêta, alpha de Jensen, ratios de Sharpe
+  et de Sortino, perte maximale, VaR, CVaR, asymétrie, aplatissement, corrélations.
+- **Optimisation** : variance minimale, Sharpe maximal, rendement cible, risque maximal,
+  CVaR minimale, Black-Litterman ; contraintes de poids, de secteur, de nombre de titres et
+  de liquidité ; contraintes incompatibles expliquées.
+- **Frontière efficiente interactive**.
+- **Risques** : VaR et CVaR à 95 % et 99 %, contributions au risque, stress tests,
+  sensibilité aux corrélations, Monte Carlo.
+- **Backtesting** : six stratégies, fenêtres glissantes ou croissantes, frais, sans biais
+  d'anticipation ni de survivance.
+- **Mes portefeuilles** : journal des opérations, prix de revient moyen, TWR, TRI, effet des
+  flux, dividendes, rééquilibrage, simulation de versements.
+- **Rapports PDF et Excel** à la charte ANNE CAPITAL ADVISORY.
+- **Paramètres** : taux sans risque, règles de marché, barème de frais, graine des
+  simulations, sauvegarde automatique quotidienne, restauration, guide, autotest.
+
+## Validation
+
+349 tests automatisés, dont 96 tests de validation croisée avec SciPy, scikit-learn et des
+calculs par énumération. Autotest intégré exécuté sur l'exécutable et sur la version
+installée à chaque construction. Détails : `docs/VALIDATION.md`.
+
+## Limites connues
+
+- Pas d'historique BRVM réel fourni : importez vos historiques (Excel/CSV). brvm.org ne
+  publie que la dernière séance.
+- Exécutable non signé numériquement.

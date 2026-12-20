@@ -59,6 +59,20 @@ def backup(db: Database, dest_dir: Path, *, keep: int | None = 30) -> Path:
     return target
 
 
+def auto_backup(db: Database, dest_dir: Path, *, min_interval_hours: float = 24.0,
+                keep: int = 30) -> Path | None:
+    """Sauvegarde automatique (au démarrage) si la dernière sauvegarde du même mode date de
+    plus de ``min_interval_hours``. Renvoie le fichier créé, ou ``None``."""
+    tag = "DEMO-" if db.mode is DataMode.DEMO else ""
+    same = [p for p in dest_dir.glob(f"{_PREFIX}{tag}*.sqlite")
+            if tag or "DEMO-" not in p.name] if dest_dir.exists() else []
+    if same:
+        newest = max(p.stat().st_mtime for p in same)
+        if (datetime.now().timestamp() - newest) < min_interval_hours * 3600:
+            return None
+    return backup(db, dest_dir, keep=keep)
+
+
 def list_backups(dest_dir: Path) -> list[Path]:
     return sorted(dest_dir.glob(f"{_PREFIX}*.sqlite"), reverse=True)
 

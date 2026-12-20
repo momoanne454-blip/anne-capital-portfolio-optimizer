@@ -3,7 +3,11 @@ name: Exécutable Windows
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -13,12 +17,29 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Construction (PyInstaller) et test de fumée
+      - name: Construction, autotest, installateur et test d'installation
         shell: pwsh
         run: ./packaging/build_windows.ps1
-      - name: Publication de l'exécutable
+      - name: Publication de l'installateur
+        uses: actions/upload-artifact@v4
+        with:
+          name: ACPO-Installateur
+          path: |
+            dist/ACPO-Setup-*.exe
+            dist/GUIDE_UTILISATEUR.pdf
+          retention-days: 90
+      - name: Publication de la version portable
         uses: actions/upload-artifact@v4
         with:
           name: ACPO-Windows
           path: dist/ACPO
           retention-days: 30
+      - name: Version publiée (étiquette v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ACPO ${{ github.ref_name }}
+          body_path: CHANGELOG.md
+          files: |
+            dist/ACPO-Setup-*.exe
+            dist/GUIDE_UTILISATEUR.pdf

@@ -115,3 +115,11 @@ def test_report_figures_ignore_dark_ui_theme() -> None:
     dark = (right.sum(axis=2) < 200).mean()
     assert dark > 0.001  # le texte de légende est sombre sur fond blanc
     assert (im[0, 0] == 255).all()
+
+
+def test_user_guide_pdf(tmp_path: Path) -> None:
+    from acpo.reporting.guide import build_guide, guide_source
+
+    pdf = build_guide(guide_source(), tmp_path / "guide.pdf")
+    text = " ".join(p.extract_text() for p in PdfReader(str(pdf)).pages)
+    assert "Guide d'utilisation" in text and "Installation" in text and "autotest" in text

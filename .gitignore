@@ -13,3 +13,4 @@ dist/
 *.sqlite-wal
 *.sqlite-shm
 *.log
+packaging/version_info.txt
